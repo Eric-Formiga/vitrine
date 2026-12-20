@@ -6,6 +6,7 @@ import { InvalidCategoryParentError, parentNotFound } from '../domain/category-e
 import type { SizeChart } from '../domain/size-chart.js';
 import { slugify } from '../../../shared/text/slugify.js';
 import { CATEGORY_REPOSITORY, type CategoryRepository } from './category.repository.js';
+import { AnnounceChangeService } from '../../storefront-cache/application/announce-change.service.js';
 
 export interface CreateCategoryInput {
   name: string;
@@ -19,7 +20,10 @@ export interface CreateCategoryInput {
 // AC-026, AC-027, AC-028 (pai arquivada), AC-030.
 @Injectable()
 export class CreateCategoryUseCase {
-  constructor(@Inject(CATEGORY_REPOSITORY) private readonly categories: CategoryRepository) {}
+  constructor(
+    @Inject(CATEGORY_REPOSITORY) private readonly categories: CategoryRepository,
+    private readonly cache: AnnounceChangeService,
+  ) {}
 
   async execute(input: CreateCategoryInput): Promise<Category> {
     const slug = input.slug ?? slugify(input.name);
@@ -29,7 +33,7 @@ export class CreateCategoryUseCase {
       ]);
     }
 
-    return this.categories.write(async (session) => {
+    const category = await this.categories.write(async (session) => {
       const parentId = input.parentId ?? null;
       if (parentId) assertUsableParent(await session.findAll(), parentId);
 
@@ -44,6 +48,8 @@ export class CreateCategoryUseCase {
       await session.audit(created.id, null, created);
       return created;
     });
+    await this.cache.announce({ kind: 'categories' });
+    return category;
   }
 }
 

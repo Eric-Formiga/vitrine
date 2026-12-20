@@ -34,6 +34,11 @@ const envSchema = z.object({
   // Secret key (sb_secret_...): acesso total ao projeto, só no servidor.
   SUPABASE_SECRET_KEY: z.string().min(1).optional(),
   SUPABASE_STORAGE_BUCKET: z.string().min(1).default('product-images'),
+  // Site (Next), para a API avisar o que mudou no catálogo (feature vitrine). Opcionais:
+  // sem os dois, nada é avisado e as páginas expiram sozinhas em 5 minutos.
+  SITE_URL: z.url({ protocol: /^https?$/ }).optional(),
+  // Segredo combinado com o site (o mesmo REVALIDATE_SECRET dele), 32 caracteres ou mais.
+  REVALIDATE_SECRET: z.string().min(32).max(255).optional(),
   // Chave que protege o CPF/CNPJ das lojas (ASM-016): 32 bytes em base64.
   // Gere com: node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
   SELLER_DOCUMENT_KEY: z

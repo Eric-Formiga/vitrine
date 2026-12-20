@@ -9,6 +9,7 @@ import { colorKey } from '../domain/variant.js';
 import { PRODUCT_IMAGE_REPOSITORY, type ProductImageRepository } from './product-image.repository.js';
 import { PRODUCT_REPOSITORY, type ProductRef, type ProductRepository } from './product.repository.js';
 import { VARIANT_REPOSITORY, type VariantRepository } from './variant.repository.js';
+import { AnnounceChangeService } from '../../storefront-cache/application/announce-change.service.js';
 
 export interface ProductImages {
   product: Product;
@@ -24,6 +25,7 @@ export class ReplaceImagesUseCase {
     @Inject(PRODUCT_IMAGE_REPOSITORY) private readonly images: ProductImageRepository,
     @Inject(VARIANT_REPOSITORY) private readonly variants: VariantRepository,
     @Inject(STORAGE_GATEWAY) private readonly storage: StorageGateway,
+    private readonly cache: AnnounceChangeService,
   ) {}
 
   async execute(ref: ProductRef, inputs: readonly ImageInput[]): Promise<ProductImages> {
@@ -59,6 +61,7 @@ export class ReplaceImagesUseCase {
       await this.images.replace(tx, current.id, images);
       return { changes: {}, value: images };
     });
+    await this.cache.announce({ kind: 'product', productId: product.id, sellerId: product.sellerId });
     return { product, images: value };
   }
 }

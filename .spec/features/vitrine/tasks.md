@@ -52,7 +52,7 @@
     - **Categoria:** o caminho tem só as categorias ativas; o guia de medidas e o tipo de tamanho vêm da categoria do produto. As variantes saem na ordem dos tamanhos (`sortVariants`).
     - **Prova por mutação:** 12 defeitos injetados. Dois escaparam na primeira rodada (reservado no detalhe e "últimas 3"); os testes foram reforçados, e os 12 passaram a derrubar o critério certo.
 
-## T-028 — A API avisa o site quando o catálogo muda [pendente]
+## T-028 — A API avisa o site quando o catálogo muda [concluida]
 - Refs: US-037, AC-112, AC-114, AC-115
 - Arquivos: apps/api/src/shared/config/env.ts, apps/api/src/shared/config/env.spec.ts, apps/api/src/app.module.ts, apps/api/src/modules/storefront-cache/storefront-cache.module.ts, apps/api/src/modules/storefront-cache/domain/cache-tags.ts, apps/api/src/modules/storefront-cache/domain/cache-tags.spec.ts, apps/api/src/modules/storefront-cache/application/site-cache.port.ts, apps/api/src/modules/storefront-cache/application/announce-change.service.ts, apps/api/src/modules/storefront-cache/infra/http-site-cache.ts, apps/api/src/modules/catalog/catalog.module.ts, apps/api/src/modules/catalog/application/publish-product.use-case.ts, apps/api/src/modules/catalog/application/update-product.use-case.ts, apps/api/src/modules/catalog/application/archive-product.use-case.ts, apps/api/src/modules/catalog/application/replace-variants.use-case.ts, apps/api/src/modules/catalog/application/replace-images.use-case.ts, apps/api/src/modules/catalog/application/adjust-stock.use-case.ts, apps/api/src/modules/catalog/application/variant.repository.ts, apps/api/src/modules/catalog/infra/prisma-variant.repository.ts, apps/api/src/modules/catalog/application/moderate-product.use-case.ts, apps/api/src/modules/catalog/application/create-category.use-case.ts, apps/api/src/modules/catalog/application/update-category.use-case.ts, apps/api/src/modules/catalog/application/archive-category.use-case.ts, apps/api/src/modules/catalog/application/restore-category.use-case.ts, apps/api/src/modules/sellers/application/decide-seller.use-case.ts, apps/api/test/storefront-cache.e2e-spec.ts, .env.example, docs/ARCHITECTURE.md
 - Notas:
@@ -62,6 +62,12 @@
   - Falha ao enfileirar vira log, nunca erro para o vendedor (AC-114).
   - Variáveis novas, opcionais: `SITE_URL` e `REVALIDATE_SECRET` (32 caracteres ou mais). Sem elas, nada é enfileirado. As duas entram no `.env.example`.
   - Estoque: o `UPDATE` do ajuste já devolve o valor novo; ele passa a devolver também o anterior, e só a passagem entre zero e maior que zero avisa (AC-115).
+  - Feito assim:
+    - **Módulo `storefront-cache`** (global): `AnnounceChangeService.announce(change)` enfileira e nunca lança; o worker resolve o slug da loja e chama a porta `SiteCache` (`HttpSiteCache`: `POST {SITE_URL}/api/revalidate`, cabeçalho `x-revalidate-secret`, corpo `{ tags }`, prazo de 5 s). É o mesmo formato que a rota do site (T-029) aceita.
+    - **Quem anuncia:** publicar, editar, grade, fotos, arquivar, suspender e reativar o produto, as quatro escritas de categoria e as decisões sobre a loja. Sempre depois da gravação: escrita recusada não chega a anunciar.
+    - **Estoque:** o `UPDATE` do ajuste lê o valor anterior num subselect com `FOR UPDATE`; avisa quando o livre (estoque menos reservado) passa por zero.
+    - **Teste com um site de verdade:** um servidor HTTP local recebe os avisos; ele falha duas vezes para provar as novas tentativas da fila, e os avisos são contados, um por escrita.
+    - **Prova por mutação:** 8 defeitos injetados. Um escapou na primeira rodada (arquivar sem aviso: o aviso atrasado do passo anterior era contado); a espera passou a contar avisos, e os 8 passaram a derrubar o critério certo.
 
 ## T-029 — Site: página da categoria, cartões e cache [pendente]
 - Refs: US-033, AC-094, AC-095, AC-096, AC-097, AC-098, AC-113

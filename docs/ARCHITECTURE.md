@@ -197,7 +197,7 @@ Todos os consumidores são idempotentes (chave por evento/entidade), com retry e
 
 | Página | Estratégia |
 |---|---|
-| Home, categoria (PLP), PDP, loja | RSC com `fetch` cacheado + `revalidateTag` (`product:{id}`, `store:{id}`, `category:{id}`); a API chama `/api/revalidate` ao mudar dados |
+| Home, categoria (PLP), PDP, loja | RSC com `fetch` cacheado (5 min) e etiquetas `catalog` (todas as listas), `product:{id}`, `store:{slug}` e `categories`. Depois de cada escrita no catálogo, a API enfileira `storefront.revalidate`; o worker faz `POST {SITE_URL}/api/revalidate` com as etiquetas e o segredo no cabeçalho `x-revalidate-secret`, e a fila tenta de novo se o site falhar. O ajuste de estoque só avisa quando a variante esgota ou volta |
 | Estoque/preço na PDP | componente cliente busca disponibilidade fresca (não cacheada) |
 | Busca | dinâmica, sem cache de página; cache em memória de 30 s por query normalizada |
 | Carrinho, checkout, contas, painéis | dinâmicas, autenticadas |

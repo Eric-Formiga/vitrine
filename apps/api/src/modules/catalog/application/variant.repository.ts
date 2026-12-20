@@ -4,7 +4,7 @@ import type { CatalogTransaction } from './product.repository.js';
 
 /** Resultado do ajuste de estoque: o banco decide, numa escrita só, sem ler antes (AC-078). */
 export type StockAdjustment =
-  | { kind: 'adjusted'; stock: number }
+  | { kind: 'adjusted'; stock: number; previousStock: number; reserved: number; productId: string }
   | { kind: 'not-found' }
   | { kind: 'product-locked'; status: ProductStatus }
   | { kind: 'below-reserved'; stock: number; reserved: number }

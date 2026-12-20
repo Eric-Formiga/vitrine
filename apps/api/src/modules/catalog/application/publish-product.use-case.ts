@@ -5,6 +5,7 @@ import { ProductNotPublishableError } from '../domain/product-errors.js';
 import { PRODUCT_IMAGE_REPOSITORY, type ProductImageRepository } from './product-image.repository.js';
 import { PRODUCT_REPOSITORY, type ProductRef, type ProductRepository } from './product.repository.js';
 import { VARIANT_REPOSITORY, type VariantRepository } from './variant.repository.js';
+import { AnnounceChangeService } from '../../storefront-cache/application/announce-change.service.js';
 
 // AC-071, AC-072: o rascunho vira ativo só completo (foto e variante com estoque), na
 // escrita versionada (If-Match). A situação é conferida antes do conteúdo.
@@ -14,6 +15,7 @@ export class PublishProductUseCase {
     @Inject(PRODUCT_REPOSITORY) private readonly products: ProductRepository,
     @Inject(PRODUCT_IMAGE_REPOSITORY) private readonly images: ProductImageRepository,
     @Inject(VARIANT_REPOSITORY) private readonly variants: VariantRepository,
+    private readonly cache: AnnounceChangeService,
   ) {}
 
   async execute(ref: ProductRef, now = new Date()): Promise<Product> {
@@ -25,6 +27,7 @@ export class PublishProductUseCase {
       if (missing.length > 0) throw new ProductNotPublishableError(missing);
       return { changes: change, value: undefined };
     });
+    await this.cache.announce({ kind: 'product', productId: product.id, sellerId: product.sellerId });
     return product;
   }
 }
