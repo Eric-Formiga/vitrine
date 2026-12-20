@@ -100,7 +100,7 @@
   - A página da loja é a listagem com `seller` fixo: reaproveita os filtros, a grade e o "Carregar mais".
   - Home: novidades e lojas são buscadas cada uma por si; se uma falhar, a outra aparece. Mesmo padrão do menu de departamentos (AC-025).
 
-## T-032 — Demonstração: 6 lojas e 48 produtos [pendente]
+## T-032 — Demonstração: 6 lojas e 48 produtos [concluida]
 - Refs: US-038, AC-116, AC-117, AC-118, AC-119
 - Arquivos: apps/api/package.json, package.json, apps/api/src/scripts/seed-demo.ts, apps/api/src/scripts/demo/stores.ts, apps/api/src/scripts/demo/products.ts, apps/api/src/scripts/demo/photos.ts, apps/api/src/scripts/demo/photo-importer.ts, apps/api/src/modules/media/application/storage-gateway.port.ts, apps/api/src/modules/media/infra/supabase-storage.gateway.ts, apps/api/test/support/storage-test-kit.ts, apps/api/test/seed-demo.e2e-spec.ts, pnpm-lock.yaml, docs/ROADMAP.md
 - Notas:
@@ -110,3 +110,11 @@
   - O produto nasce rascunho, recebe a grade e as fotos e só então é publicado, pelas regras da T-023. Se as fotos falharem, fica rascunho, e a próxima rodada continua dali (AC-118).
   - Fotos: baixar, reduzir (lado maior até 1600 px, WebP) e enviar. O redutor (`sharp`) é dependência nova; conferir a versão antes de instalar.
   - Lojas com CPF fictício válido, cifrado pelo cofre da API, e a chave Pix de teste do sandbox. Contas donas com e-mail `.invalid`, que ninguém usa para entrar.
+  - Feito assim (Backend, integrado pelo orquestrador):
+    - **Mesmas regras da API:** o seed monta os casos de uso do catálogo (criar, grade, fotos, publicar) com os repositórios Prisma, sem pular nenhuma regra. O aviso ao site da T-028 fica mudo aqui: o seed roda antes das visitas, e as páginas expiram sozinhas.
+    - **Antes de gravar:** confere o catálogo inteiro (lojas, CPFs, produtos, fotos com autor, origem, licença e texto alternativo), o Storage e as categorias. Qualquer falha para o comando sem escrever nada.
+    - **Fotos:** 48, uma por produto, todas do Pexels, abertas e conferidas, sem rosto. 14 peças foram trocadas por falta de foto boa. O `photo-importer` baixa, reduz com o `sharp` (lado maior até 1600 px, WebP) e envia pelo `StorageGateway.put`, que é novo.
+    - **Esgotado:** nasce com 1 unidade para poder ser publicado, e o estoque volta a zero logo depois.
+    - **Integração:** o rebase sobre a `main` duplicou uma entrada do lockfile (a #45 e esta tarefa subiram o mesmo pacote); o lockfile foi refeito a partir do da `main`, só com o `sharp` a mais.
+    - **Prova por mutação:** 4 defeitos injetados (Storage não conferido antes, loja recriada, esgotado com estoque, foto sem licença); os 4 derrubaram o critério certo.
+    - **Falta para rodar de verdade:** o Supabase no ar e a aprovação da lista de fotos pelo dono.

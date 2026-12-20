@@ -1,11 +1,11 @@
 {
   "feature": "vitrine",
-  "timestamp": "2026-12-20T20:07:43.623Z",
-  "gitRev": "b916d7e",
+  "timestamp": "2026-12-20T20:35:41.482Z",
+  "gitRev": "899f550",
   "command": "node scripts/spec-tests.mjs",
   "reporter": "vitest-json",
   "exitCode": 0,
-  "testsParsed": 229,
+  "testsParsed": 248,
   "results": {
     "AC-087": {
       "status": "pass",
@@ -80,6 +80,26 @@
     "AC-115": {
       "status": "pass",
       "testName": "US-037 — O que muda na loja aparece logo no site AC-115: o estoque só avisa quando o produto esgota ou volta @spec:AC-115 AC-115: o estoque só avisa quando o produto esgota ou volta @spec:AC-115",
+      "method": "vitest-json"
+    },
+    "AC-116": {
+      "status": "pass",
+      "testName": "US-038 — Seed da demonstração (6 lojas e 48 produtos) AC-116: cria 6 lojas aprovadas e 48 produtos publicados, 8 por loja, com grade, estoque e fotos @spec:AC-116 AC-116: cria 6 lojas aprovadas e 48 produtos publicados, 8 por loja, com grade, estoque e fotos @spec:AC-116",
+      "method": "vitest-json"
+    },
+    "AC-117": {
+      "status": "pass",
+      "testName": "US-038 — Seed da demonstração (6 lojas e 48 produtos) AC-117: rodar de novo não duplica nem desfaz o que foi editado ou arquivado @spec:AC-117 AC-117: rodar de novo não duplica nem desfaz o que foi editado ou arquivado @spec:AC-117",
+      "method": "vitest-json"
+    },
+    "AC-118": {
+      "status": "pass",
+      "testName": "US-038 — Seed da demonstração (6 lojas e 48 produtos) AC-118: sem configuração do Storage, para antes de gravar qualquer coisa e diz o que falta @spec:AC-118 AC-118: sem configuração do Storage, para antes de gravar qualquer coisa e diz o que falta @spec:AC-118",
+      "method": "vitest-json"
+    },
+    "AC-119": {
+      "status": "pass",
+      "testName": "US-038 — Seed da demonstração (6 lojas e 48 produtos) AC-119: toda foto da lista real tem autor, origem, licença e texto alternativo @spec:AC-119 AC-119: toda foto da lista real tem autor, origem, licença e texto alternativo @spec:AC-119",
       "method": "vitest-json"
     }
   },
