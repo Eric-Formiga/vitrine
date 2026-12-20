@@ -105,4 +105,11 @@ describe('US-007 — A API não sobe com configuração errada', () => {
       expect(() => loadEnv({ ...VALID, TRUST_PROXY_HOPS: valor }), valor).toThrow(/TRUST_PROXY_HOPS \(inválida\)/);
     }
   });
+
+  it('o segredo do site é opcional e precisa de 32 caracteres', () => {
+    expect(loadEnv(VALID).SITE_API_KEY).toBeUndefined();
+    expect(loadEnv({ ...VALID, SITE_API_KEY: 'x'.repeat(32) }).SITE_API_KEY).toBe('x'.repeat(32));
+    expect(() => loadEnv({ ...VALID, SITE_API_KEY: 'curto' })).toThrow(/SITE_API_KEY \(inválida\)/);
+    expect(() => loadEnv({ ...VALID, SITE_API_KEY: 'x'.repeat(31) })).toThrow(/SITE_API_KEY \(inválida\)/);
+  });
 });

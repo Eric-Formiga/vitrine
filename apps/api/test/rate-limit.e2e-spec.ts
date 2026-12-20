@@ -17,6 +17,12 @@ import { startTestDatabase, type TestDatabase } from './support/postgres-contain
 // RL-8  Com TRUST_PROXY_HOPS=1, o IP vem do X-Forwarded-For, e cada IP tem o seu contador.
 // RL-9  O limite vem de RATE_LIMIT_PER_MINUTE (a configuração vale; ver também env.spec.ts).
 // RL-10 A janela é de 1 minuto e desliza: passou o minuto do pedido mais antigo, abre vaga.
+// RL-11 Com o segredo do site (x-site-key) certo, cada IP de visitante (x-visitor-ip) tem o seu contador.
+// RL-12 Segredo errado, ou quase certo, não separa ninguém: vale o IP de quem chamou.
+// RL-13 x-visitor-ip sem segredo (forjado) não separa ninguém.
+// RL-14 Sem SITE_API_KEY configurada, os dois cabeçalhos são ignorados.
+// RL-15 Segredo certo com IP ausente ou inválido: vale o IP de quem chamou, e nunca é erro.
+// RL-16 O visitante IPv6 conta por /64, e o IPv4 mapeado conta como o IPv4.
 describe('Rate limit por IP', () => {
   let db: TestDatabase;
   const open: INestApplication[] = [];
@@ -232,5 +238,124 @@ describe('Rate limit por IP', () => {
     expect([aos59.status, aos59.headers['retry-after']]).toEqual([429, '1']);
     // Passou o minuto dos três primeiros: o IP está livre de novo, sem esperar mais um minuto.
     expect([aos61.status, aos61.headers['ratelimit-remaining']]).toEqual([200, '2']);
+  });
+
+  describe('IP do visitante repassado pelo site', () => {
+    const KEY = 'segredo-do-site-com-mais-de-trinta-e-dois-caracteres';
+    // `key` nulo = sem o cabeçalho do segredo (o padrão é o segredo certo).
+    const doSite = (app: INestApplication, ip: string | undefined, key: string | null = KEY) =>
+      get(app, '/v1/categories', {
+        ...(key === null ? {} : { 'x-site-key': key }),
+        ...(ip === undefined ? {} : { 'x-visitor-ip': ip }),
+      });
+    const vezes = async (n: number, pedido: (i: number) => Promise<{ status: number }>) => {
+      const statuses: number[] = [];
+      for (let i = 0; i < n; i++) statuses.push((await pedido(i)).status);
+      return statuses;
+    };
+
+    it('RL-11: com o segredo certo, cada visitante tem o seu contador @spec:RL-11', async () => {
+      const app = await abrir({ SITE_API_KEY: KEY });
+
+      const ana = await vezes(4, () => doSite(app, '203.0.113.1'));
+      const bia = await vezes(4, () => doSite(app, '203.0.113.2'));
+      const ipv6 = await vezes(4, () => doSite(app, '2001:db8:aaaa::1'));
+
+      expect(ana).toEqual([200, 200, 200, 429]);
+      expect(bia).toEqual([200, 200, 200, 429]);
+      expect(ipv6).toEqual([200, 200, 200, 429]);
+    });
+
+    it('RL-11: o saldo é de cada visitante, e quem chama sem cabeçalho tem o dele @spec:RL-11', async () => {
+      const app = await abrir({ SITE_API_KEY: KEY });
+      await vezes(3, () => doSite(app, '203.0.113.1'));
+
+      const semCabecalho = await get(app, '/v1/categories');
+      const outraVisitante = await doSite(app, '203.0.113.2');
+
+      expect(semCabecalho.status).toBe(200);
+      expect(semCabecalho.headers['ratelimit-remaining']).toBe('2');
+      expect(outraVisitante.headers['ratelimit-remaining']).toBe('2');
+      expect((await doSite(app, '203.0.113.1')).status).toBe(429);
+    });
+
+    it('RL-12: segredo errado, ou quase certo, não separa ninguém @spec:RL-12', async () => {
+      const app = await abrir({ SITE_API_KEY: KEY });
+      const errados = ['outro-segredo-qualquer-com-mais-de-trinta-e-dois', KEY.slice(0, 20), `${KEY}x`, KEY.toUpperCase(), ''];
+
+      // Cada pedido diz ser de um visitante diferente, mas todos contam como o IP de quem chamou.
+      const statuses = await vezes(errados.length, (i) => doSite(app, `203.0.113.${i + 1}`, errados[i]));
+
+      expect(statuses).toEqual([200, 200, 200, 429, 429]);
+    });
+
+    it('RL-13: x-visitor-ip sem segredo (forjado) não separa ninguém @spec:RL-13', async () => {
+      const app = await abrir({ SITE_API_KEY: KEY });
+
+      const statuses = await vezes(5, (i) => doSite(app, `203.0.113.${i + 1}`, null));
+
+      expect(statuses).toEqual([200, 200, 200, 429, 429]);
+    });
+
+    it('RL-14: sem SITE_API_KEY configurada, os cabeçalhos são ignorados, até com o segredo "certo" @spec:RL-14', async () => {
+      const app = await abrir();
+
+      const comSegredo = await vezes(4, (i) => doSite(app, `203.0.113.${i + 1}`, KEY));
+
+      expect(comSegredo).toEqual([200, 200, 200, 429]);
+    });
+
+    it('RL-14: sem SITE_API_KEY configurada, nem um segredo vazio abre a porta @spec:RL-14', async () => {
+      const app = await abrir();
+
+      const statuses = await vezes(4, (i) => doSite(app, `203.0.113.${i + 1}`, ''));
+
+      expect(statuses).toEqual([200, 200, 200, 429]);
+    });
+
+    it('RL-15: segredo certo com IP ausente ou inválido vale o IP de quem chamou, sem erro @spec:RL-15', async () => {
+      const app = await abrir({ SITE_API_KEY: KEY });
+      const invalidos = [undefined, '', 'abc', '999.1.1.1', '1.2.3.4, 5.6.7.8', 'fe80::1%eth0', '1.2.3.4:80'];
+
+      const statuses = await vezes(invalidos.length, (i) => doSite(app, invalidos[i]));
+
+      // Só 200 e 429: nenhum 400 nem 500. Os 3 primeiros gastam o saldo de quem chamou.
+      expect(statuses).toEqual([200, 200, 200, 429, 429, 429, 429]);
+    });
+
+    it('RL-16: o visitante IPv6 conta por /64, e o IPv4 mapeado conta como o IPv4 @spec:RL-16', async () => {
+      const app = await abrir({ SITE_API_KEY: KEY });
+
+      // Dois endereços da mesma rede /64 dividem o contador; outra rede /64 tem o seu.
+      const mesmaRede = [
+        (await doSite(app, '2001:db8:1::1')).status,
+        (await doSite(app, '2001:db8:1::2')).status,
+        (await doSite(app, '2001:db8:1:0:ffff::3')).status,
+        (await doSite(app, '2001:db8:1::4')).status,
+      ];
+      const outraRede = (await doSite(app, '2001:db8:2::1')).status;
+      const mapeado = [
+        (await doSite(app, '198.51.100.9')).status,
+        (await doSite(app, '::ffff:198.51.100.9')).status,
+        (await doSite(app, '198.51.100.9')).status,
+        (await doSite(app, '::ffff:198.51.100.9')).status,
+      ];
+
+      expect(mesmaRede).toEqual([200, 200, 200, 429]);
+      expect(outraRede).toBe(200);
+      expect(mapeado).toEqual([200, 200, 200, 429]);
+    });
+
+    it('o 429 de um visitante traz os mesmos cabeçalhos e o mesmo formato @spec:RL-11', async () => {
+      const app = await abrir({ SITE_API_KEY: KEY });
+      await vezes(3, () => doSite(app, '203.0.113.1'));
+
+      const res = await doSite(app, '203.0.113.1');
+
+      expect(res.status).toBe(429);
+      expect(res.body.code).toBe('RATE_LIMITED');
+      expect(res.headers['ratelimit-remaining']).toBe('0');
+      expect(Number(res.headers['retry-after'])).toBeGreaterThanOrEqual(1);
+    });
   });
 });
