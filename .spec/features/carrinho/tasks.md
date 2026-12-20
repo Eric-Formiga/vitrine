@@ -51,13 +51,18 @@
   - Faixas de CEP por estado (Correios) no código, e estado → região. Função pura, sem rede.
   - Frete por loja (ASM-048): o valor da região na tabela da loja; grátis quando o subtotal da loja (só os disponíveis) alcança o limite dela; prazo = `handling_days` (ASM-047). Loja sem tabela: frete indisponível, fora do total, com aviso.
 
-## T-041 — Endereços na API [pendente]
+## T-041 — Endereços na API [concluida]
 - Refs: US-048, AC-151, AC-152
 - Arquivos: apps/api/prisma/schema.prisma, apps/api/prisma/migrations, apps/api/src/app.module.ts, apps/api/src/modules/addresses/addresses.module.ts, apps/api/src/modules/addresses/domain/address.ts, apps/api/src/modules/addresses/domain/address.spec.ts, apps/api/src/modules/addresses/application/address.repository.ts, apps/api/src/modules/addresses/application/list-addresses.use-case.ts, apps/api/src/modules/addresses/application/get-address.use-case.ts, apps/api/src/modules/addresses/application/create-address.use-case.ts, apps/api/src/modules/addresses/application/update-address.use-case.ts, apps/api/src/modules/addresses/application/delete-address.use-case.ts, apps/api/src/modules/addresses/infra/prisma-address.repository.ts, apps/api/src/modules/addresses/http/address.dto.ts, apps/api/src/modules/addresses/http/addresses.controller.ts, apps/api/test/addresses.e2e-spec.ts, packages/api-client/openapi.json, packages/api-client/src/schema.d.ts, docs/API.md, docs/DATA_MODEL.md
 - Notas:
   - **Independente das outras tarefas da API:** pode rodar em paralelo. Migração própria, depois da do carrinho se as duas chegarem juntas.
   - Tabela `addresses`: `user_id`, `label`, `recipient_name`, `zip_code` (8 dígitos), `street`, `number`, `complement`, `district`, `city`, `state` (UF), `is_default`, datas. No máximo um principal por pessoa (índice único parcial `WHERE is_default`).
   - Contrato combinado com o site (T-043): `{ id, label, recipientName, zipCode, street, number, complement, district, city, state, isDefault, createdAt }`.
+  - Feito assim (Backend, integrado pelo orquestrador):
+    - **Um caso de uso por arquivo** (listar, abrir, criar, editar, apagar), no lugar do arquivo único previsto.
+    - **Escritas serializadas por pessoa:** a transação trava a linha da pessoa (`FOR NO KEY UPDATE`), então o limite de 10 e a troca de principal valem mesmo com pedidos ao mesmo tempo. A troca desmarca antes de marcar.
+    - **Passou pelo revisor:** um bloqueio, corrigido. O índice "um principal por pessoa" só existia na migração, e a próxima migração gerada o apagaria (provado num Postgres descartável). Ele passou a ser declarado no schema, como o do SKU. A trava ficou mais leve, como ele sugeriu. Foram para a fila: o mesmo desvio na `color_family` da T-034 e as FKs `RESTRICT` para `users`, que vão travar a exclusão de conta (LGPD).
+    - **Prova por mutação:** 35 defeitos injetados; os 35 derrubaram o critério certo.
 
 ## T-042 — Site: adicionar, carrinho, CEP e junção [pendente]
 - Refs: US-049, AC-153, AC-154, AC-155, AC-156
