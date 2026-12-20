@@ -1,0 +1,17 @@
+{
+  "components/product-form.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "lib/api/products.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "lib/api/seller.ts": {
+    "complexity": {
+      "count": 2
+    }
+  }
+}

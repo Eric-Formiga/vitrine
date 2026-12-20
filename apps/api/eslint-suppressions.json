@@ -1,0 +1,22 @@
+{
+  "src/modules/catalog/domain/variant.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/modules/media/infra/supabase-storage.gateway.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/modules/payments/infra/asaas/asaas-http.client.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/modules/sellers/domain/shipping.ts": {
+    "complexity": {
+      "count": 1
+    }
+  }
+}
