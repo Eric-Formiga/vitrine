@@ -1,11 +1,11 @@
 {
   "feature": "carrinho",
-  "timestamp": "2026-12-20T22:55:51.987Z",
-  "gitRev": "a15b484",
+  "timestamp": "2026-12-20T23:01:51.518Z",
+  "gitRev": "c9912ee",
   "command": "node scripts/spec-tests.mjs",
   "reporter": "vitest-json",
   "exitCode": 0,
-  "testsParsed": 409,
+  "testsParsed": 416,
   "results": {
     "AC-139": {
       "status": "pass",
@@ -25,6 +25,31 @@
     "AC-142": {
       "status": "pass",
       "testName": "US-044 — O visitante monta um carrinho com produtos de várias lojas AC-142: mudar a quantidade e tirar um item @spec:AC-142 AC-142: mudar a quantidade e tirar um item @spec:AC-142",
+      "method": "vitest-json"
+    },
+    "AC-143": {
+      "status": "pass",
+      "testName": "US-045 — O carrinho mostra preço e estoque de agora AC-143: carrinho agrupado por loja, com totais @spec:AC-143 @spec:US-045 AC-143: carrinho agrupado por loja, com totais @spec:AC-143 @spec:US-045",
+      "method": "vitest-json"
+    },
+    "AC-144": {
+      "status": "pass",
+      "testName": "US-045 — O carrinho mostra preço e estoque de agora AC-144: preço que mudou, item que saiu e quantidade ajustada @spec:AC-144 AC-144: preço que mudou, item que saiu e quantidade ajustada @spec:AC-144",
+      "method": "vitest-json"
+    },
+    "AC-145": {
+      "status": "pass",
+      "testName": "US-045 — O carrinho mostra preço e estoque de agora AC-145: carrinho de visitante esquecido é apagado @spec:AC-145 AC-145: carrinho de visitante esquecido é apagado @spec:AC-145",
+      "method": "vitest-json"
+    },
+    "AC-146": {
+      "status": "pass",
+      "testName": "US-046 — O carrinho do visitante se junta ao da conta AC-146: juntar ao entrar @spec:AC-146 @spec:US-046 AC-146: juntar ao entrar @spec:AC-146 @spec:US-046",
+      "method": "vitest-json"
+    },
+    "AC-147": {
+      "status": "pass",
+      "testName": "US-046 — O carrinho do visitante se junta ao da conta AC-147: juntar de novo não duplica nada @spec:AC-147 AC-147: juntar de novo não duplica nada @spec:AC-147",
       "method": "vitest-json"
     },
     "AC-151": {
