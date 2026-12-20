@@ -449,6 +449,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/search/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sugestões da caixa de busca
+         * @description Até 6 produtos à venda (ativos, de loja aprovada e com variante disponível) cujo título, categoria ou loja tem uma palavra começando pelo termo, os mais relevantes primeiro, e até 3 categorias ativas. Com menos de 2 letras, as listas vêm vazias. Caractere de controle ou mais de 100 caracteres: 400.
+         */
+        get: operations["SuggestionsController_suggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/webhooks/asaas": {
         parameters: {
             query?: never;
@@ -1254,6 +1274,37 @@ export interface components {
              * @description Até quando a URL aceita o envio.
              */
             expiresAt: string;
+        };
+        ProductSuggestion: {
+            /** Format: uuid */
+            id: string;
+            /** @description Único dentro da loja. */
+            slug: string;
+            title: string;
+            store: {
+                slug: string;
+                name: string;
+            };
+            /** @description Nulo sem foto. */
+            coverUrl: string | null;
+            /** @description Preço da variante mais barata, em centavos. */
+            priceCents: number;
+            /** @description Preço "de" da variante mais barata; nulo fora de promoção. */
+            compareAtCents: number | null;
+            /** @description Endereço da página do produto no site: /loja/{loja}/{produto}. */
+            href: string;
+        };
+        CategorySuggestion: {
+            name: string;
+            slug: string;
+            /** @description Endereço da categoria no site: /c/{slug}. */
+            href: string;
+        };
+        SearchSuggestions: {
+            /** @description Até 6, os mais relevantes primeiro. */
+            products: components["schemas"]["ProductSuggestion"][];
+            /** @description Até 3. */
+            categories: components["schemas"]["CategorySuggestion"][];
         };
     };
     responses: never;
@@ -2786,6 +2837,38 @@ export interface operations {
             };
             /** @description A regra de negócio não permite */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SuggestionsController_suggestions: {
+        parameters: {
+            query?: {
+                /** @description O que a pessoa já digitou, até 100 caracteres. */
+                q?: unknown;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchSuggestions"];
+                };
+            };
+            /** @description Entrada inválida (VALIDATION_FAILED, com a lista de campos em errors) */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

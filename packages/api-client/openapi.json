@@ -2104,6 +2104,47 @@
         ]
       }
     },
+    "/v1/search/suggestions": {
+      "get": {
+        "description": "Até 6 produtos à venda (ativos, de loja aprovada e com variante disponível) cujo título, categoria ou loja tem uma palavra começando pelo termo, os mais relevantes primeiro, e até 3 categorias ativas. Com menos de 2 letras, as listas vêm vazias. Caractere de controle ou mais de 100 caracteres: 400.",
+        "operationId": "SuggestionsController_suggestions",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "O que a pessoa já digitou, até 100 caracteres.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchSuggestions"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida (VALIDATION_FAILED, com a lista de campos em errors)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sugestões da caixa de busca",
+        "tags": [
+          "busca"
+        ]
+      }
+    },
     "/v1/webhooks/asaas": {
       "post": {
         "operationId": "AsaasWebhookController_receive",
@@ -5205,6 +5246,117 @@
           "path",
           "uploadUrl",
           "expiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "ProductSuggestion": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Único dentro da loja."
+          },
+          "title": {
+            "type": "string"
+          },
+          "store": {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "slug",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "coverUrl": {
+            "nullable": true,
+            "description": "Nulo sem foto.",
+            "type": "string"
+          },
+          "priceCents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Preço da variante mais barata, em centavos."
+          },
+          "compareAtCents": {
+            "nullable": true,
+            "description": "Preço \"de\" da variante mais barata; nulo fora de promoção.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "href": {
+            "type": "string",
+            "description": "Endereço da página do produto no site: /loja/{loja}/{produto}."
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "store",
+          "coverUrl",
+          "priceCents",
+          "compareAtCents",
+          "href"
+        ],
+        "additionalProperties": false
+      },
+      "CategorySuggestion": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string",
+            "description": "Endereço da categoria no site: /c/{slug}."
+          }
+        },
+        "required": [
+          "name",
+          "slug",
+          "href"
+        ],
+        "additionalProperties": false
+      },
+      "SearchSuggestions": {
+        "type": "object",
+        "properties": {
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductSuggestion"
+            },
+            "description": "Até 6, os mais relevantes primeiro."
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategorySuggestion"
+            },
+            "description": "Até 3."
+          }
+        },
+        "required": [
+          "products",
+          "categories"
         ],
         "additionalProperties": false
       }
