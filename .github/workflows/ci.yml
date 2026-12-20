@@ -1,0 +1,57 @@
+# Bateria de todo PR e de todo push na main: os mesmos comandos que rodam na máquina antes do
+# merge. Dois jobs em paralelo: testes (Vitest, com o Postgres descartável do Testcontainers,
+# que usa o Docker do runner) e verificação estática (lint, tipos e build).
+#
+# Nenhum segredo: os testes usam o ambiente de teste do vitest.config.ts, os gateways falsos e
+# as gravações (cassetes) do Asaas e do Supabase. O deploy fica para a feature ci-e-deploy.
+#
+# As actions são fixadas pelo commit (a tag fica no comentário): uma tag pode ser movida, o
+# commit não.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Um push novo no mesmo PR cancela a rodada anterior, que já ficou velha.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    name: Testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Usa a versão do pnpm do campo packageManager do package.json.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm vitest run
+
+  estatico:
+    name: Lint, tipos e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      # Sem .env: o build não precisa das chaves (as páginas são dinâmicas).
+      - run: pnpm build

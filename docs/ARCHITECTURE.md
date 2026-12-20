@@ -273,6 +273,8 @@ flowchart LR
   ok --> deployApi[Railway: migrate + deploy]
 ```
 
+**Hoje** (`.github/workflows/ci.yml`, desde 20/12/2026): em todo PR e em todo push na `main`, dois jobs em paralelo, sem nenhum segredo: testes (Vitest, com o Postgres do Testcontainers no Docker do runner; inclui a checagem de contrato do AC-032) e lint, tipos e build. Ainda faltam o E2E, o deploy e as checagens abaixo.
+
 - Turborepo remote cache para acelerar.
 - Checagem de drift: `prisma migrate diff` falha se schema e migrações divergirem.
 - Checagem de contrato: OpenAPI gerado no CI deve bater com `packages/api-client` commitado.
