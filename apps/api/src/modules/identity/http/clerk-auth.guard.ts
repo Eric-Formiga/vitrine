@@ -3,7 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { verifyToken } from '@clerk/backend';
 import type { Request } from 'express';
 
-import { IS_PUBLIC } from '../../../shared/auth/public.decorator.js';
+import { IS_OPTIONAL_AUTH, IS_PUBLIC } from '../../../shared/auth/public.decorator.js';
 import { ENV } from '../../../shared/config/config.module.js';
 import type { Env } from '../../../shared/config/env.js';
 import { ProvisionUserUseCase } from '../application/provision-user.use-case.js';
@@ -25,10 +25,12 @@ export class ClerkAuthGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, [context.getHandler(), context.getClass()]);
-    if (isPublic) return true;
+    const targets = [context.getHandler(), context.getClass()];
+    if (this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, targets)) return true;
 
     const req = context.switchToHttp().getRequest<Request & { user?: CurrentUserData }>();
+    // Login opcional: sem o cabeçalho, segue sem pessoa; com ele, confere como sempre.
+    if (this.reflector.getAllAndOverride<boolean>(IS_OPTIONAL_AUTH, targets) && !req.headers.authorization) return true;
     const clerkId = await this.verifiedClerkId(req.headers.authorization);
     req.user = await this.loadUser(clerkId);
     return true;

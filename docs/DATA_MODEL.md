@@ -76,7 +76,7 @@ Restrição: `CHECK (stock >= 0 AND reserved >= 0 AND reserved <= stock)`, preç
 **uploads** — `path` (PK, `sellers/{sellerId}/...`), `seller_id`, `content_type`, `size_bytes`, `created_at`, `detached_at` (quando saiu de um produto). Nunca usado há mais de 24 h, ou desligado há mais de 24 h: a limpeza apaga do Storage e daqui.
 
 ### Carrinho
-**carts** — `id`, `user_id` (nulo para visitante, único quando presente), `anonymous_token` (único), `expires_at`.
+**carts** — `id`, `user_id` (único; nulo no carrinho de visitante), `token_hash` (único; SHA-256 do token do visitante, que nunca é guardado; nulo no da conta), `last_used_at` (a limpeza apaga o de visitante sem uso há 30 dias), `created_at`. `CHECK`: é da conta ou do visitante, nunca os dois. **cart_items** — `id`, `cart_id`, `variant_id` (único no carrinho), `quantity` (1 a 10, `CHECK`), `price_seen_cents` (o preço que o comprador viu por último, para avisar quando muda), `added_at`.
 **cart_items** — `id`, `cart_id`, `variant_id`, `quantity`; `UNIQUE(cart_id, variant_id)`.
 **cart_coupons** — `cart_id`, `coupon_id`.
 
