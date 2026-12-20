@@ -8,10 +8,12 @@ CREATE TEXT SEARCH CONFIGURATION pt_unaccent (COPY = portuguese);
 ALTER TEXT SEARCH CONFIGURATION pt_unaccent
   ALTER MAPPING FOR hword, hword_part, word WITH unaccent, portuguese_stem;
 
--- O unaccent() puro não é IMMUTABLE; este é, com o dicionário fixado.
+-- O unaccent() puro não é IMMUTABLE; este é, com o dicionário fixado. O search_path cobre o
+-- schema "extensions" do Supabase, onde a extensão pode já estar instalada.
 CREATE FUNCTION immutable_unaccent(text) RETURNS text
   LANGUAGE sql IMMUTABLE PARALLEL SAFE STRICT
-  AS $$ SELECT public.unaccent('public.unaccent'::regdictionary, $1) $$;
+  SET search_path = public, extensions
+  AS $$ SELECT unaccent('unaccent'::regdictionary, $1) $$;
 
 -- Texto de busca do produto: título (A), categoria e loja (B), descrição (C). Categoria e
 -- loja estão em outras tabelas, por isso a coluna é mantida por gatilhos (ASM-040).

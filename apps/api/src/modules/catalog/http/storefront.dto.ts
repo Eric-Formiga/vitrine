@@ -12,12 +12,12 @@ import {
   type ListingPage,
   type ListingPosition,
   PAGE_SIZE,
+  textHashOf,
   type StorefrontProductDetail,
   type StoreProfile,
   type StoreSummary,
   type VariantStock,
 } from '../domain/storefront.js';
-import { textHashOf } from '../application/list-storefront.use-case.js';
 import { sizeChartSchema, sizeTypeSchema } from './category.dto.js';
 
 // Formatos das rotas públicas do catálogo (feature vitrine). A saída é montada campo a
@@ -64,16 +64,20 @@ const flag = z.enum(['true', 'false'], { error: 'Use true ou false.' }).default(
 /** Até 100 caracteres; só espaços conta como sem termo (AC-124). */
 export const TEXT_MAX = 100;
 
+// O Postgres recusa o caractere nulo num texto (erro 22021, que viraria 500): caracteres de
+// controle no que o visitante digita são 400, como qualquer entrada inválida.
+const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
+const noControl = <T extends z.ZodString>(schema: T) => schema.refine((value) => !CONTROL_CHARS.test(value), 'Caractere inválido.');
+
 export const listingQuerySchema = z
   .object({
-    q: z
-      .string()
+    q: noControl(z.string())
       .trim()
       .max(TEXT_MAX, `Use no máximo ${TEXT_MAX} caracteres.`)
       .transform((text) => text || undefined)
       .optional(),
-    category: z.string().min(1).max(80).optional(),
-    seller: z.string().min(1).max(80).optional(),
+    category: noControl(z.string().min(1).max(80)).optional(),
+    seller: noControl(z.string().min(1).max(80)).optional(),
     size: z
       .string()
       .transform((list) => [...new Set(list.split(',').map((size) => size.trim().toUpperCase()).filter(Boolean))])

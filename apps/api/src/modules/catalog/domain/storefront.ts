@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 // O que o visitante vê do catálogo (feature vitrine): regras puras, sem Nest nem banco.
 // Visível = produto ACTIVE de loja APPROVED. Disponível = variante ativa com estoque
 // maior que o reservado; produto sem nenhuma está esgotado.
@@ -89,6 +91,11 @@ export function pageOf(found: readonly ListingItem[], limit: number, sort: Listi
 /** O termo como a busca o compara: sem espaços sobrando e sem diferença de maiúsculas. */
 export function normalizeText(text: string): string {
   return text.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+/** Resumo do termo, guardado no cursor de relevância: o cursor só vale para a mesma busca (AC-125). */
+export function textHashOf(text: string): string {
+  return createHash('sha256').update(normalizeText(text)).digest('base64url').slice(0, 12);
 }
 
 // ── Página do produto ─────────────────────────────────────────────────────────

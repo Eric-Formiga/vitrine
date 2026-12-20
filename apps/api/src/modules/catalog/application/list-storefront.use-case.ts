@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-
 import { Inject, Injectable } from '@nestjs/common';
 
 import { descendantIds } from '../domain/category.js';
@@ -10,8 +8,8 @@ import {
   type ListingPage,
   type ListingPosition,
   type ListingSort,
-  normalizeText,
   pageOf,
+  textHashOf,
 } from '../domain/storefront.js';
 import { CATEGORY_REPOSITORY, type CategoryRepository } from './category.repository.js';
 import { STOREFRONT_REPOSITORY, type StorefrontRepository } from './storefront.repository.js';
@@ -55,7 +53,3 @@ export class ListStorefrontUseCase {
   }
 }
 
-/** Resumo do termo, guardado no cursor de relevância (AC-125). */
-export function textHashOf(text: string): string {
-  return createHash('sha256').update(normalizeText(text)).digest('base64url').slice(0, 12);
-}

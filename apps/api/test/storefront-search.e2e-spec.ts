@@ -51,12 +51,16 @@ describe('US-039 — O visitante encontra produtos pelo que escreve', () => {
     await produto('calca', 'Calça Jeans Reta', 'calcas');
     await produto('camisa-linho', 'Camisa de Linho Off-White', 'camisas');
     await produto('camisas-polo', 'Camisas Polo', 'camisas');
+    // Uma palavra repetida no título pesa muito, mas quem tem todas as palavras vem antes.
+    await produto('so-vestido', 'Vestido Vestido Vestido', 'vestidos');
+    await produto('vestido-seda', 'Blusa Leve', 'blusas', { description: 'Combina com vestido de seda.' });
 
     expect(await slugs(q('calca'))).toEqual(['calca']);
     expect(await slugs(q('CALÇA'))).toEqual(['calca']);
     expect(await slugs(q('CAMISA LINHO'))).toEqual(['camisa-linho', 'camisas-polo']);
     expect(await slugs(q('linho camisa'))).toEqual(['camisa-linho', 'camisas-polo']);
     expect((await slugs(q('camisas'))).toSorted()).toEqual(['camisa-linho', 'camisas-polo']);
+    expect(await slugs(q('vestido seda'))).toEqual(['vestido-seda', 'so-vestido']);
   });
 
   // Dado: "linho" no título, na categoria e só na descrição; e a loja Ateliê Aurora
@@ -64,9 +68,11 @@ describe('US-039 — O visitante encontra produtos pelo que escreve', () => {
   // Então: título antes de categoria, categoria antes de descrição
   // E: "atelie" acha os produtos da loja
   it('AC-121: título pesa mais que categoria e loja, que pesam mais que a descrição @spec:AC-121', async () => {
-    await produto('na-descricao', 'Blusa Solta', 'blusas', { description: 'Tecido de linho lavado.' });
-    await produto('na-categoria', 'Bata Leve', 'linho');
+    // Criados na ordem inversa da esperada: um empate na nota cairia no desempate pelo id, que
+    // poria o mais novo primeiro. Só o peso explica a ordem certa.
     await produto('no-titulo', 'Saia de Linho', 'saias');
+    await produto('na-categoria', 'Bata Leve', 'linho');
+    await produto('na-descricao', 'Blusa Solta', 'blusas', { description: 'Tecido de linho lavado.' });
     await produto('da-aurora', 'Vestido Rosa', 'vestidos', {}, aurora);
     await produto('outro', 'Vestido Azul', 'vestidos');
 
@@ -140,6 +146,11 @@ describe('US-039 — O visitante encontra produtos pelo que escreve', () => {
     for (const termo of ['"vestido', 'vestido & saia', 'vestido | saia', '!vestido', 'vestido:*', '(vestido', "vest'ido", 'vestido -', '<->', '\\']) {
       const res = await buscar(q(termo));
       expect(res.status, termo).toBe(200);
+    }
+    // O caractere nulo e outros de controle são entrada inválida (400), nunca um 500.
+    for (const query of [q('vest\u0000ido'), q('\u0007'), 'category=vest%00idos', 'seller=loja%00ana']) {
+      const res = await buscar(query);
+      expect([res.status, res.body.code], query).toEqual([400, 'VALIDATION_FAILED']);
     }
     expect(await slugs(q('!vestido'))).toEqual(['vestido']);
     expect(await slugs(q('vestido:*'))).toEqual(['vestido']);

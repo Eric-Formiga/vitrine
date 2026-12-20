@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { availabilityOf, type ListingItem, pageOf, positionOf } from './storefront.js';
+import { availabilityOf, type ListingItem, pageOf, positionOf, textHashOf } from './storefront.js';
 
 const item = (n: number): ListingItem => ({
   id: `id-${n}`,
@@ -43,5 +43,16 @@ describe('disponibilidade de uma variante', () => {
       { available: true, lowStock: null },
       { available: true, lowStock: null },
     ]);
+  });
+});
+
+describe('cursor da relevância', () => {
+  it('AC-125: o resumo do termo ignora espaços e maiúsculas, mas não outro termo @spec:AC-125', () => {
+    expect(textHashOf('  Vestido   MIDI ')).toBe(textHashOf('vestido midi'));
+    expect(textHashOf('vestido midi')).not.toBe(textHashOf('vestido'));
+    expect(textHashOf('vestido')).toMatch(/^[\w-]{12}$/);
+    expect(positionOf({ ...item(1), score: 20.5 }, 'relevance', 'abc')).toEqual({
+      sort: 'relevance', soldOut: false, key: 20.5, id: 'id-1', textHash: 'abc',
+    });
   });
 });
