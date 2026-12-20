@@ -30,6 +30,7 @@ model User {
   auditLogs AuditLog[]
   seller    Seller?
   cart      Cart?
+  addresses Address[]
 
   @@map("users")
 }
@@ -331,4 +332,32 @@ model CartItem {
 
   @@unique([cartId, variantId])
   @@map("cart_items")
+}
+
+// Endereços de entrega da conta (feature carrinho, spec 04): até 10 por pessoa, um principal.
+// "Um principal por pessoa" é um índice único parcial (WHERE is_default), declarado aqui como o
+// do SKU das variantes (partialIndexes): fora do schema, a próxima migração gerada o apagaria.
+model Address {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  label         String
+  recipientName String   @map("recipient_name")
+  /// Só os 8 dígitos, sem traço.
+  zipCode       String   @map("zip_code") @db.Char(8)
+  street        String
+  number        String
+  complement    String?
+  district      String
+  city          String
+  /// UF de 2 letras maiúsculas.
+  state         String   @db.Char(2)
+  isDefault     Boolean  @default(false) @map("is_default")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@unique([userId], map: "addresses_user_id_default_key", where: raw("is_default"))
+  @@map("addresses")
 }

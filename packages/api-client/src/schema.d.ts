@@ -493,6 +493,58 @@ export interface paths {
         patch: operations["CartController_change"];
         trace?: never;
     };
+    "/v1/me/addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Meus endereços
+         * @description O principal na frente, depois do mais novo para o mais antigo.
+         */
+        get: operations["AddressesController_list"];
+        put?: never;
+        /**
+         * Guardar um endereço
+         * @description O primeiro nasce principal. Com isDefault, o principal de antes é desmarcado. No máximo 10 por pessoa: 422 ADDRESS_LIMIT.
+         */
+        post: operations["AddressesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/addresses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Um endereço meu
+         * @description De outra pessoa: 404 ADDRESS_NOT_FOUND.
+         */
+        get: operations["AddressesController_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Apagar um endereço meu
+         * @description Apagar o principal promove o mais recente dos que sobram.
+         */
+        delete: operations["AddressesController_remove"];
+        options?: never;
+        head?: never;
+        /**
+         * Editar um endereço meu
+         * @description Só os campos enviados mudam. isDefault true troca o principal; de outra pessoa: 404 ADDRESS_NOT_FOUND.
+         */
+        patch: operations["AddressesController_update"];
+        trace?: never;
+    };
     "/v1/search/suggestions": {
         parameters: {
             query?: never;
@@ -736,6 +788,57 @@ export interface components {
                 field: string;
                 message: string;
             }[];
+        };
+        CreateAddress: {
+            label: string;
+            recipientName: string;
+            /** @description 8 dígitos; o traço ("01310-100") é aceito e removido. */
+            zipCode: string;
+            street: string;
+            number: string;
+            /** @description Opcional; vazio ou nulo apaga. */
+            complement?: string | null;
+            district: string;
+            city: string;
+            /** @description Sigla do estado, 2 letras; minúsculas são aceitas. */
+            state: string;
+            /** @description Marcar desmarca o principal de antes. O primeiro endereço é sempre o principal. */
+            isDefault?: boolean;
+        };
+        /** @description Só os campos enviados mudam. */
+        UpdateAddress: {
+            label?: string;
+            recipientName?: string;
+            /** @description 8 dígitos; o traço ("01310-100") é aceito e removido. */
+            zipCode?: string;
+            street?: string;
+            number?: string;
+            /** @description Opcional; vazio ou nulo apaga. */
+            complement?: string | null;
+            district?: string;
+            city?: string;
+            /** @description Sigla do estado, 2 letras; minúsculas são aceitas. */
+            state?: string;
+            /** @description true troca o principal; false no que já é o principal não muda nada. */
+            isDefault?: boolean;
+        };
+        Address: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            recipientName: string;
+            /** @description 8 dígitos, sem traço. */
+            zipCode: string;
+            street: string;
+            number: string;
+            complement: string | null;
+            district: string;
+            city: string;
+            /** @description UF, 2 letras maiúsculas. */
+            state: string;
+            isDefault: boolean;
+            /** Format: date-time */
+            createdAt: string;
         };
         AddCartItem: {
             /** Format: uuid */
@@ -3056,6 +3159,217 @@ export interface operations {
             };
             /** @description A regra de negócio não permite */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AddressesController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Address"][];
+                };
+            };
+            /** @description É preciso entrar (token ausente, inválido ou vencido) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AddressesController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAddress"];
+            };
+        };
+        responses: {
+            /** @description Criado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Address"];
+                };
+            };
+            /** @description Entrada inválida (VALIDATION_FAILED, com a lista de campos em errors) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description É preciso entrar (token ausente, inválido ou vencido) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description A regra de negócio não permite */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AddressesController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Address"];
+                };
+            };
+            /** @description É preciso entrar (token ausente, inválido ou vencido) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Não encontrado (inclusive para quem não tem o papel exigido) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AddressesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Apagado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description É preciso entrar (token ausente, inválido ou vencido) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Não encontrado (inclusive para quem não tem o papel exigido) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AddressesController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAddress"];
+            };
+        };
+        responses: {
+            /** @description Sucesso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Address"];
+                };
+            };
+            /** @description Entrada inválida (VALIDATION_FAILED, com a lista de campos em errors) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description É preciso entrar (token ausente, inválido ou vencido) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Não encontrado (inclusive para quem não tem o papel exigido) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,11 +1,11 @@
 {
   "feature": "carrinho",
-  "timestamp": "2026-12-20T22:48:17.683Z",
-  "gitRev": "097e5fe",
+  "timestamp": "2026-12-20T22:55:51.987Z",
+  "gitRev": "a15b484",
   "command": "node scripts/spec-tests.mjs",
   "reporter": "vitest-json",
   "exitCode": 0,
-  "testsParsed": 359,
+  "testsParsed": 409,
   "results": {
     "AC-139": {
       "status": "pass",
@@ -25,6 +25,16 @@
     "AC-142": {
       "status": "pass",
       "testName": "US-044 — O visitante monta um carrinho com produtos de várias lojas AC-142: mudar a quantidade e tirar um item @spec:AC-142 AC-142: mudar a quantidade e tirar um item @spec:AC-142",
+      "method": "vitest-json"
+    },
+    "AC-151": {
+      "status": "pass",
+      "testName": "US-048 — O comprador guarda os endereços na conta AC-151: o primeiro nasce principal; marcar o segundo desmarca o primeiro; a lista traz o principal na frente @spec:AC-151 @spec:US-048 AC-151: o primeiro nasce principal; marcar o segundo desmarca o primeiro; a lista traz o principal na frente @spec:AC-151 @spec:US-048",
+      "method": "vitest-json"
+    },
+    "AC-152": {
+      "status": "pass",
+      "testName": "US-048 — O comprador guarda os endereços na conta AC-152: o endereço de outra pessoa responde 404 ADDRESS_NOT_FOUND ao ler, editar e apagar, e nada muda @spec:AC-152 @spec:US-048 AC-152: o endereço de outra pessoa responde 404 ADDRESS_NOT_FOUND ao ler, editar e apagar, e nada muda @spec:AC-152 @spec:US-048",
       "method": "vitest-json"
     }
   },
