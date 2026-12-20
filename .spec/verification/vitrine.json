@@ -1,11 +1,11 @@
 {
   "feature": "vitrine",
-  "timestamp": "2026-12-20T19:50:15.573Z",
-  "gitRev": "92003ee",
+  "timestamp": "2026-12-20T20:07:43.623Z",
+  "gitRev": "b916d7e",
   "command": "node scripts/spec-tests.mjs",
   "reporter": "vitest-json",
   "exitCode": 0,
-  "testsParsed": 223,
+  "testsParsed": 229,
   "results": {
     "AC-087": {
       "status": "pass",
@@ -65,6 +65,21 @@
     "AC-110": {
       "status": "pass",
       "testName": "US-035 e US-036 — As lojas para o visitante (API) AC-110: só as lojas com produtos à venda @spec:AC-110 AC-110: só as lojas com produtos à venda @spec:AC-110",
+      "method": "vitest-json"
+    },
+    "AC-112": {
+      "status": "pass",
+      "testName": "US-037 — O que muda na loja aparece logo no site AC-112: cada mudança no catálogo avisa o site, com as etiquetas certas @spec:AC-112 @spec:US-037 AC-112: cada mudança no catálogo avisa o site, com as etiquetas certas @spec:AC-112 @spec:US-037",
+      "method": "vitest-json"
+    },
+    "AC-114": {
+      "status": "pass",
+      "testName": "US-037 — O que muda na loja aparece logo no site AC-114: o site fora do ar não atrapalha o vendedor e o aviso é tentado de novo @spec:AC-114 AC-114: o site fora do ar não atrapalha o vendedor e o aviso é tentado de novo @spec:AC-114",
+      "method": "vitest-json"
+    },
+    "AC-115": {
+      "status": "pass",
+      "testName": "US-037 — O que muda na loja aparece logo no site AC-115: o estoque só avisa quando o produto esgota ou volta @spec:AC-115 AC-115: o estoque só avisa quando o produto esgota ou volta @spec:AC-115",
       "method": "vitest-json"
     }
   },
