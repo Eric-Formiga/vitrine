@@ -37,14 +37,19 @@
     - **Erros de digitação:** `word_similarity` > 0,4, medido num Postgres descartável (ASM-042). O 0,3 da nota original faria "calca" trazer as camisas.
     - **Prova por mutação:** 9 defeitos injetados. Dois escaparam na primeira rodada (a faixa de todas as palavras e o peso de categoria e loja); os testes foram reforçados, e os 9 passaram a derrubar o critério certo.
 
-## T-034 — Cor, loja e contagens na API [pendente]
+## T-034 — Cor, loja e contagens na API [concluida]
 - Refs: US-040, AC-126, AC-127, AC-128, AC-129
-- Arquivos: apps/api/prisma/schema.prisma, apps/api/prisma/migrations, apps/api/src/modules/catalog/domain/color-family.ts, apps/api/src/modules/catalog/domain/color-family.spec.ts, apps/api/src/modules/catalog/domain/storefront.ts, apps/api/src/modules/catalog/application/storefront.repository.ts, apps/api/src/modules/catalog/application/list-storefront.use-case.ts, apps/api/src/modules/catalog/infra/prisma-storefront.repository.ts, apps/api/src/modules/catalog/http/storefront.dto.ts, apps/api/src/modules/catalog/http/products.controller.ts, apps/api/test/support/product-test-kit.ts, apps/api/test/storefront-facets.e2e-spec.ts, packages/api-client/openapi.json, packages/api-client/src/schema.d.ts, docs/API.md, docs/DATA_MODEL.md
+- Arquivos: apps/api/prisma/schema.prisma, apps/api/prisma/migrations, apps/api/src/modules/catalog/domain/color-family.ts, apps/api/src/modules/catalog/domain/color-family.spec.ts, apps/api/src/modules/catalog/domain/storefront.ts, apps/api/src/modules/catalog/application/storefront.repository.ts, apps/api/src/modules/catalog/application/list-storefront.use-case.ts, apps/api/src/modules/catalog/infra/prisma-storefront.repository.ts, apps/api/src/modules/catalog/http/storefront.dto.ts, apps/api/src/modules/catalog/http/products.controller.ts, apps/api/test/support/product-test-kit.ts, apps/api/test/storefront-listing.e2e-spec.ts, apps/api/test/storefront-facets.e2e-spec.ts, packages/api-client/openapi.json, packages/api-client/src/schema.d.ts, docs/API.md, docs/DATA_MODEL.md
 - Notas:
   - **Depende da T-033** (mesmos arquivos de leitura).
   - Família de cor (ASM-041): função SQL `IMMUTABLE` `color_family(hex)` e coluna gerada `product_variants.color_family`, com índice. O domínio guarda a lista das 12 famílias, com nome e amostra, para a resposta e para o site.
   - `color` (lista de famílias) entra no `EXISTS` da mesma variante; `seller` passa a aceitar lista (ASM-044).
   - Contagens (`facets=true`): uma consulta por dimensão (tamanho, cor, loja, condição), cada uma com todos os filtros menos o da própria dimensão. Só na primeira página (sem `cursor`). As opções marcadas aparecem mesmo com zero.
+  - Feito assim:
+    - **Cor no banco:** `color_family(hex)` decide por croma e luminosidade (preto, cinza, branco) e depois pela faixa do matiz. Testada contra 27 cores num Postgres descartável; o roxo clássico (`#800080`, matiz 300) obrigou a estender o roxo até 320.
+    - **Contagens:** `facet(dimensão)` reaproveita os mesmos filtros da listagem com um `omit`; tamanho e cor contam pela variante (`JOIN`), loja e condição pelo produto. As quatro rodam juntas.
+    - **Loja desconhecida no filtro:** 400, como pede o AC-127, conferida pela mesma consulta do perfil público. Dois testes da T-026 mudaram por decisão desta spec (`facets: null` na resposta e loja suspensa no filtro), sem afrouxar nada.
+    - **Prova por mutação:** 7 defeitos injetados; os 7 derrubaram o critério certo.
 
 ## T-035 — Sugestões na API [pendente]
 - Refs: US-041, AC-130

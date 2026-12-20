@@ -47,7 +47,8 @@ export class ProductsController {
       categorySlug: query.category,
       filters: {
         text: query.q,
-        sellerSlug: query.seller,
+        sellerSlugs: query.seller,
+        colors: query.color,
         condition: query.condition,
         sizes: query.size,
         priceMinCents: query.priceMin,
@@ -58,6 +59,7 @@ export class ProductsController {
       sort: query.sort,
       after: query.cursor ?? null,
       limit: query.limit,
+      facets: query.facets,
     });
     return toProductCardPage(page, (path) => this.storage.publicUrl(path));
   }

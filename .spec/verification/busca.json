@@ -1,11 +1,11 @@
 {
   "feature": "busca",
-  "timestamp": "2026-12-20T21:20:26.628Z",
-  "gitRev": "ce7b222",
+  "timestamp": "2026-12-20T21:28:25.906Z",
+  "gitRev": "a112230",
   "command": "node scripts/spec-tests.mjs",
   "reporter": "vitest-json",
   "exitCode": 0,
-  "testsParsed": 255,
+  "testsParsed": 260,
   "results": {
     "AC-120": {
       "status": "pass",
@@ -35,6 +35,26 @@
     "AC-125": {
       "status": "pass",
       "testName": "US-039 — O visitante encontra produtos pelo que escreve AC-125: \"carregar mais\" na ordem de relevância @spec:AC-125 AC-125: \"carregar mais\" na ordem de relevância @spec:AC-125",
+      "method": "vitest-json"
+    },
+    "AC-126": {
+      "status": "pass",
+      "testName": "US-040 — Cor, loja e contagens AC-126: a paleta base classifica cada cor pelo código @spec:AC-126 @spec:US-040 AC-126: a paleta base classifica cada cor pelo código @spec:AC-126 @spec:US-040",
+      "method": "vitest-json"
+    },
+    "AC-127": {
+      "status": "pass",
+      "testName": "US-040 — Cor, loja e contagens AC-127: filtrar por cor e por loja @spec:AC-127 AC-127: filtrar por cor e por loja @spec:AC-127",
+      "method": "vitest-json"
+    },
+    "AC-128": {
+      "status": "pass",
+      "testName": "US-040 — Cor, loja e contagens AC-128: contagens que consideram os outros filtros @spec:AC-128 AC-128: contagens que consideram os outros filtros @spec:AC-128",
+      "method": "vitest-json"
+    },
+    "AC-129": {
+      "status": "pass",
+      "testName": "US-040 — Cor, loja e contagens AC-129: as contagens só vêm quando pedidas, e só na primeira página @spec:AC-129 AC-129: as contagens só vêm quando pedidas, e só na primeira página @spec:AC-129",
       "method": "vitest-json"
     }
   },

@@ -94,6 +94,7 @@ describe('US-032 — O visitante encontra produtos à venda', () => {
         },
       ],
       nextCursor: null,
+      facets: null,
     });
   });
 
@@ -142,11 +143,12 @@ describe('US-032 — O visitante encontra produtos à venda', () => {
       ['condition=USED', ['usado']],
       ['condition=NEW&size=GG', []],
       ['seller=loja-ana', ['usado', 'vestido']],
-      ['seller=loja-carla', []],
     ];
     for (const [query, esperado] of casos) {
       expect((await slugsDe(`?${query}`)).toSorted(), query).toEqual(esperado);
     }
+    // Loja que não está aprovada no filtro é entrada inválida (feature busca, AC-127).
+    expect((await listar('?seller=loja-carla')).status).toBe(400);
   });
 
   // Dado: valores inválidos

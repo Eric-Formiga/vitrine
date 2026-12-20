@@ -90,9 +90,10 @@ export async function insertVariant(
   prisma: TestApp['prisma'],
   store: TestStore,
   productId: string,
-  { size, color = 'Preto', stock = 5, reserved = 0, priceCents = 19900, compareAtCents = null, archived = false }: {
+  { size, color = 'Preto', colorHex = '#000000', stock = 5, reserved = 0, priceCents = 19900, compareAtCents = null, archived = false }: {
     size: string;
     color?: string;
+    colorHex?: string;
     stock?: number;
     reserved?: number;
     priceCents?: number;
@@ -108,7 +109,7 @@ export async function insertVariant(
       sku: `${productId}-${size}-${color}`.toUpperCase(),
       size,
       color,
-      colorHex: '#000000',
+      colorHex,
       priceCents,
       compareAtCents,
       stock,

@@ -5,6 +5,8 @@ import { PrismaService } from '../../../shared/prisma/prisma.service.js';
 import type { ListingQuery, StorefrontRepository } from '../application/storefront.repository.js';
 import type { ProductCondition } from '../domain/product.js';
 import type {
+  FacetDimension,
+  FacetOption,
   ListingFilters,
   ListingItem,
   ListingPosition,
@@ -73,6 +75,23 @@ export class PrismaStorefrontRepository implements StorefrontRepository {
       ORDER BY ${ORDER_BY[sort]}
       LIMIT ${take}`;
     return rows.map(toListingItem);
+  }
+
+  async facet(dimension: FacetDimension, filters: ListingFilters, fuzzy: boolean): Promise<FacetOption[]> {
+    const { select, byVariant } = FACET_GROUP[dimension];
+    const text = filters.text ? textSearch(filters.text, fuzzy) : NO_TEXT;
+    const variantJoin = byVariant
+      ? Prisma.sql`JOIN product_variants v ON ${Prisma.join(variantFilters(filters, dimension), ' AND ')}`
+      : Prisma.empty;
+    const where = [...productConditions(filters, dimension), text.condition, ...(byVariant ? [] : [variantCondition(filters)])];
+    return this.prisma.$queryRaw<FacetRow[]>`
+      SELECT ${select}, count(DISTINCT p.id)::int AS count
+      FROM products p
+      JOIN sellers s ON s.id = p.seller_id
+      ${variantJoin}
+      ${text.joins}
+      WHERE p.status = 'ACTIVE' AND s.status = 'APPROVED' AND ${Prisma.join(where, ' AND ')}
+      GROUP BY 1, 2`;
   }
 
   async findProduct(storeSlug: string, productSlug: string): Promise<StorefrontProduct | null> {
@@ -185,25 +204,49 @@ function textSearch(text: string, fuzzy: boolean): TextSearch {
   return { joins, condition, score: Prisma.sql`r.score` };
 }
 
-function productConditions({ categoryIds, sellerSlug, condition }: ListingFilters): Prisma.Sql[] {
+/** `omit`: a dimensão que a contagem deixa de fora (AC-128). */
+function productConditions({ categoryIds, sellerSlugs, condition }: ListingFilters, omit?: FacetDimension): Prisma.Sql[] {
   const conditions: Prisma.Sql[] = [];
   if (categoryIds) conditions.push(Prisma.sql`p.category_id = ANY(${[...categoryIds]}::uuid[])`);
-  if (sellerSlug !== undefined) conditions.push(Prisma.sql`s.slug = ${sellerSlug}`);
-  if (condition) conditions.push(Prisma.sql`p.condition = ${condition}::product_condition`);
+  if (sellerSlugs.length > 0 && omit !== 'seller') conditions.push(Prisma.sql`s.slug = ANY(${[...sellerSlugs]}::text[])`);
+  if (condition && omit !== 'condition') conditions.push(Prisma.sql`p.condition = ${condition}::product_condition`);
   return conditions;
 }
 
-/** Um EXISTS só: uma mesma variante precisa atender a todos os filtros (AC-089). */
-function variantCondition({ sizes, priceMinCents, priceMaxCents, promo, includeSoldOut }: ListingFilters): Prisma.Sql {
+/** O que uma mesma variante precisa atender (AC-089, AC-127). */
+function variantFilters(filters: ListingFilters, omit?: FacetDimension): Prisma.Sql[] {
+  const { sizes, colors, priceMinCents, priceMaxCents, promo, includeSoldOut } = filters;
   const conditions = [ACTIVE_VARIANT];
   if (!includeSoldOut) conditions.push(AVAILABLE);
-  if (sizes.length > 0) conditions.push(Prisma.sql`v.size = ANY(${[...sizes]}::text[])`);
+  if (sizes.length > 0 && omit !== 'size') conditions.push(Prisma.sql`v.size = ANY(${[...sizes]}::text[])`);
+  if (colors.length > 0 && omit !== 'color') conditions.push(Prisma.sql`v.color_family = ANY(${[...colors]}::text[])`);
   if (priceMinCents !== undefined) conditions.push(Prisma.sql`v.price_cents >= ${priceMinCents}`);
   if (priceMaxCents !== undefined) conditions.push(Prisma.sql`v.price_cents <= ${priceMaxCents}`);
   // O banco garante que o preço "de", quando existe, é maior que o preço.
   if (promo) conditions.push(Prisma.sql`v.compare_at_cents IS NOT NULL`);
-  return Prisma.sql`EXISTS (SELECT 1 FROM product_variants v WHERE ${Prisma.join(conditions, ' AND ')})`;
+  return conditions;
 }
+
+/** Um EXISTS só: uma mesma variante precisa atender a todos os filtros (AC-089). */
+function variantCondition(filters: ListingFilters, omit?: FacetDimension): Prisma.Sql {
+  return Prisma.sql`EXISTS (SELECT 1 FROM product_variants v WHERE ${Prisma.join(variantFilters(filters, omit), ' AND ')})`;
+}
+
+// ── Contagens (feature busca, AC-128) ─────────────────────────────────────────
+
+interface FacetRow {
+  value: string;
+  label: string;
+  count: number;
+}
+
+/** Tamanho e cor contam pela variante; loja e condição, pelo produto. */
+const FACET_GROUP: Record<FacetDimension, { select: Prisma.Sql; byVariant: boolean }> = {
+  size: { select: Prisma.sql`v.size AS value, v.size AS label`, byVariant: true },
+  color: { select: Prisma.sql`v.color_family AS value, v.color_family AS label`, byVariant: true },
+  seller: { select: Prisma.sql`s.slug AS value, s.store_name AS label`, byVariant: false },
+  condition: { select: Prisma.sql`p.condition::text AS value, p.condition::text AS label`, byVariant: false },
+};
 
 function isAfter({ sort, soldOut, key, id }: ListingPosition): Prisma.Sql {
   const inGroup = {

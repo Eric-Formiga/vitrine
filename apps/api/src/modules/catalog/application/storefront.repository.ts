@@ -1,4 +1,6 @@
 import type {
+  FacetDimension,
+  FacetOption,
   ListingFilters,
   ListingItem,
   ListingPosition,
@@ -23,6 +25,8 @@ export interface ListingQuery {
 export interface StorefrontRepository {
   /** Disponíveis primeiro e, dentro de cada grupo, na ordem pedida. */
   list(query: ListingQuery): Promise<ListingItem[]>;
+  /** Contagem de uma dimensão, com todos os filtros menos o dela (AC-128). */
+  facet(dimension: FacetDimension, filters: ListingFilters, fuzzy: boolean): Promise<FacetOption[]>;
   /** O produto visível, com as variantes ativas; nulo se não estiver à venda (AC-100). */
   findProduct(storeSlug: string, productSlug: string): Promise<StorefrontProduct | null>;
   /** O estoque livre das variantes ativas de um produto visível; nulo se não estiver à venda. */
