@@ -264,4 +264,57 @@ export const DEMO_PHOTOS: readonly DemoPhoto[] = [
     alt: 'Colar com miçangas turquesa e uma concha dourada de pingente, sobre uma superfície espelhada',
     color: 'Turquesa',
   }),
+  // Ateliê Aurora
+  pexels({
+    page: 'stylish-clothes-on-the-bed-9788969',
+    product: 'atelie-aurora/vestido-midi-de-linho',
+    author: 'Marcus Aurelius',
+    alt: 'Roupas leves em tons de pêssego e amarelo sobre uma cama de lençol claro, com um cabide de metal por cima',
+  }),
+  pexels({
+    page: 'elegant-vintage-floral-dress-hanging-in-closet-31683080',
+    product: 'atelie-aurora/vestido-longo-floral-verao',
+    author: 'Lisa Fotios',
+    alt: 'Vestido longo de manga comprida com estampa floral escura pendurado em um cabide, contra uma parede clara',
+  }),
+  pexels({
+    page: 'yellow-retro-style-blouse-hanging-above-the-dresser-23495731',
+    product: 'atelie-aurora/blusa-de-seda-fluida',
+    author: 'Eugenia Remark',
+    alt: 'Blusa creme de mangas bufantes pendurada em um cabide ao lado de uma janela, em um quarto de luz suave',
+    color: 'Champagne',
+  }),
+  pexels({
+    page: 'minimalist-white-shirt-hanging-on-hanger-28576622',
+    product: 'atelie-aurora/camisa-oversize-de-algodao',
+    author: 'Jonathan Borba',
+    alt: 'Camisa branca de botões em um cabide de arame, segurada por uma mão, contra uma parede clara',
+    color: 'Branco',
+  }),
+  pexels({
+    page: 'clothes-hanging-on-wooden-rack-6461398',
+    product: 'atelie-aurora/calca-pantalona-de-linho',
+    author: 'Pavel Danilyuk',
+    alt: 'Peças de linho penduradas em uma arara de madeira: camisas escuras, uma amarela e calças verdes e pretas de perna larga',
+  }),
+  pexels({
+    page: 'a-person-wearing-a-converse-sneakers-and-accordion-skirt-4271569',
+    product: 'atelie-aurora/saia-midi-plissada',
+    author: 'alleksana',
+    alt: 'Saia plissada clara, vista do joelho para baixo, ao lado de um tênis preto, sobre uma parede de ripas escuras',
+  }),
+  pexels({
+    page: 'denim-jacket-in-midair-16428734',
+    product: 'atelie-aurora/jaqueta-jeans-cropped',
+    author: 'James Frid',
+    alt: 'Jaqueta jeans azul-escura suspensa no ar, sobre fundo cinza',
+    color: 'Azul-jeans',
+  }),
+  pexels({
+    page: 'blue-denim-shorts-on-white-background-4554337',
+    product: 'atelie-aurora/short-jeans-destroyed',
+    author: 'Engin Akyurt',
+    alt: 'Short jeans de lavagem clara com detalhes desfiados nos bolsos e barra dobrada, sobre fundo branco',
+    color: 'Azul-claro',
+  }),
 ];

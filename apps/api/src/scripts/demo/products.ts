@@ -123,11 +123,11 @@ const ATELIE: DemoProduct[] = [
   },
   {
     store: 'atelie-aurora',
-    title: 'Calça Pantalona de Alfaiataria',
-    description: 'Crepe de alfaiataria com cintura alta, pregas frontais e zíper lateral invisível.\nPerna ampla, que alonga a silhueta.',
+    title: 'Calça Pantalona de Linho',
+    description: 'Linho misto com cintura alta, pregas frontais e zíper lateral invisível.\nPerna ampla, que alonga a silhueta.',
     category: 'calcas-femininas',
     condition: 'NEW',
-    variants: grid({ sizes: CLOTHING.mid, colors: [PRETO, CARAMELO], priceCents: 26900, weightGrams: 520 }),
+    variants: grid({ sizes: CLOTHING.mid, colors: [['Verde-oliva', '#6B7A3A'], PRETO], priceCents: 26900, weightGrams: 520 }),
   },
   {
     store: 'atelie-aurora',
@@ -153,11 +153,11 @@ const ATELIE: DemoProduct[] = [
   },
   {
     store: 'atelie-aurora',
-    title: 'Short de Alfaiataria em Linho',
-    description: 'Linho misto com cintura alta, pregas e cinto de tecido.\nComprimento acima do joelho.',
+    title: 'Short Jeans Destroyed',
+    description: 'Jeans de algodão com lavagem clara, cintura alta e detalhes desfiados nos bolsos.\nBarra dobrada, na altura da coxa.',
     category: 'shorts-femininos',
     condition: 'NEW',
-    variants: grid({ sizes: CLOTHING.mid, colors: [AREIA], priceCents: 12900, weightGrams: 240 }),
+    variants: grid({ sizes: CLOTHING.mid, colors: [['Azul-claro', '#8FB3DB']], priceCents: 12900, weightGrams: 300 }),
   },
 ];
 
