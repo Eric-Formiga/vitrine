@@ -4,7 +4,16 @@ import { Prisma } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../shared/prisma/prisma.service.js';
 import type { ListingQuery, StorefrontRepository } from '../application/storefront.repository.js';
 import type { ProductCondition } from '../domain/product.js';
-import type { ListingFilters, ListingItem, ListingPosition, ListingSort } from '../domain/storefront.js';
+import type {
+  ListingFilters,
+  ListingItem,
+  ListingPosition,
+  ListingSort,
+  StorefrontProduct,
+  StoreProfile,
+  StoreSummary,
+  VariantStock,
+} from '../domain/storefront.js';
 
 interface ListingRow {
   id: string;
@@ -23,6 +32,9 @@ interface ListingRow {
 // `p` é o produto e `v` a variante em todas as consultas daqui.
 const ACTIVE_VARIANT = Prisma.sql`v.product_id = p.id AND v.archived_at IS NULL`;
 const AVAILABLE = Prisma.sql`v.stock > v.reserved`;
+
+/** O mesmo "visível" da listagem, para as consultas de um produto só. */
+const VISIBLE = { status: 'ACTIVE', seller: { status: 'APPROVED' } } as const;
 
 /** Esgotados por último; o id desempata, para a ordem ser sempre a mesma (AC-091). */
 const ORDER_BY: Record<ListingSort, Prisma.Sql> = {
@@ -57,6 +69,70 @@ export class PrismaStorefrontRepository implements StorefrontRepository {
       ORDER BY ${ORDER_BY[sort]}
       LIMIT ${take}`;
     return rows.map(toListingItem);
+  }
+
+  async findProduct(storeSlug: string, productSlug: string): Promise<StorefrontProduct | null> {
+    const row = await this.prisma.product.findFirst({
+      where: { ...VISIBLE, slug: productSlug, seller: { ...VISIBLE.seller, slug: storeSlug } },
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        description: true,
+        condition: true,
+        categoryId: true,
+        seller: { select: { slug: true, storeName: true } },
+        images: { select: { path: true, alt: true, color: true }, orderBy: { position: 'asc' } },
+        variants: {
+          where: { archivedAt: null },
+          select: {
+            id: true,
+            size: true,
+            color: true,
+            colorHex: true,
+            priceCents: true,
+            compareAtCents: true,
+            stock: true,
+            reserved: true,
+          },
+        },
+      },
+    });
+    if (!row) return null;
+    const { seller, variants, ...product } = row;
+    return {
+      ...product,
+      store: { slug: seller.slug, name: seller.storeName },
+      variants: variants.map(({ stock, reserved, ...variant }) => ({ ...variant, free: stock - reserved })),
+    };
+  }
+
+  async findStock(productId: string): Promise<VariantStock[] | null> {
+    const row = await this.prisma.product.findFirst({
+      where: { ...VISIBLE, id: productId },
+      select: { variants: { where: { archivedAt: null }, select: { id: true, stock: true, reserved: true } } },
+    });
+    return row?.variants.map(({ id, stock, reserved }) => ({ id, free: stock - reserved })) ?? null;
+  }
+
+  async findStore(slug: string): Promise<StoreProfile | null> {
+    const row = await this.prisma.seller.findFirst({
+      where: { slug, status: 'APPROVED' },
+      select: { slug: true, storeName: true, bio: true, instagram: true, approvedAt: true },
+    });
+    if (!row) return null;
+    return { slug: row.slug, name: row.storeName, bio: row.bio, instagram: row.instagram, joinedAt: row.approvedAt };
+  }
+
+  listStores(): Promise<StoreSummary[]> {
+    return this.prisma.$queryRaw<StoreSummary[]>`
+      SELECT s.slug, s.store_name AS name, s.bio, count(*)::int AS "productCount"
+      FROM sellers s
+      JOIN products p ON p.seller_id = s.id
+      WHERE s.status = 'APPROVED' AND p.status = 'ACTIVE'
+        AND EXISTS (SELECT 1 FROM product_variants v WHERE ${ACTIVE_VARIANT} AND ${AVAILABLE})
+      GROUP BY s.id
+      ORDER BY s.store_name, s.id`;
   }
 }
 

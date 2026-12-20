@@ -38,15 +38,19 @@
     - **Preço vazio** (`priceMax=`) é 400, e não zero: um formulário com o campo em branco esconderia todos os produtos.
     - **Prova por mutação:** 12 defeitos injetados (loja suspensa, reservado, variante arquivada, categoria arquivada, subcategorias, desempate, cursor, promoção e preço "de"); os 12 derrubaram o teste do critério certo.
 
-## T-027 — Detalhe, disponibilidade e lojas na API [pendente]
+## T-027 — Detalhe, disponibilidade e lojas na API [concluida]
 - Refs: AC-099, AC-100, AC-101, US-035, AC-107, AC-110
 - Arquivos: apps/api/src/modules/catalog/catalog.module.ts, apps/api/src/modules/catalog/domain/storefront.ts, apps/api/src/modules/catalog/domain/storefront.spec.ts, apps/api/src/modules/catalog/application/storefront.repository.ts, apps/api/src/modules/catalog/application/get-storefront-product.use-case.ts, apps/api/src/modules/catalog/application/get-availability.use-case.ts, apps/api/src/modules/catalog/application/list-stores.use-case.ts, apps/api/src/modules/catalog/infra/prisma-storefront.repository.ts, apps/api/src/modules/catalog/http/storefront.dto.ts, apps/api/src/modules/catalog/http/products.controller.ts, apps/api/src/modules/catalog/http/stores.controller.ts, apps/api/test/storefront-product.e2e-spec.ts, apps/api/test/storefront-stores.e2e-spec.ts, packages/api-client/openapi.json, packages/api-client/src/schema.d.ts, docs/API.md
 - Notas:
   - **Depende da T-026** (porta, "visível" e DTOs).
   - Rotas públicas: `GET /v1/stores/{loja}/products/{produto}`, `GET /v1/products/{id}/availability`, `GET /v1/stores` e `GET /v1/stores/{loja}`. O `docs/API.md` troca o `/products/{slug}` e o `/stores/{slug}/products` por estas (ASM-033).
   - Os formatos de saída são montados campo a campo, nunca com o registro do banco inteiro: a tabela `sellers` tem documento, chave Pix e comissão. O teste do AC-107 compara a lista exata de campos.
-  - Disponibilidade: `{ variantId, available, lowStock }`, com `lowStock` igual a 1, 2 ou nulo (ASM-035).
-  - **Passa pelo revisor:** é a primeira rota pública que lê dados das lojas.
+  - Disponibilidade: `{ soldOut, variants: [{ id, available, lowStock }] }`, com `lowStock` igual a 1, 2 ou nulo (ASM-035). As variantes da página do produto trazem os mesmos dois campos.
+  - **Passou pelo revisor:** aprovado, sem bloqueios. As três sugestões entraram: esta nota, o teste de `availabilityOf` e o Instagram preenchido no AC-107.
+  - Feito assim:
+    - **Leitura:** a mesma porta `StorefrontRepository` da T-026, com o "visível" num objeto só (`VISIBLE`) para as consultas de um produto.
+    - **Categoria:** o caminho tem só as categorias ativas; o guia de medidas e o tipo de tamanho vêm da categoria do produto. As variantes saem na ordem dos tamanhos (`sortVariants`).
+    - **Prova por mutação:** 12 defeitos injetados. Dois escaparam na primeira rodada (reservado no detalhe e "últimas 3"); os testes foram reforçados, e os 12 passaram a derrubar o critério certo.
 
 ## T-028 — A API avisa o site quando o catálogo muda [pendente]
 - Refs: US-037, AC-112, AC-114, AC-115

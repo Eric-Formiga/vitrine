@@ -1,8 +1,10 @@
 // O que o visitante vê do catálogo (feature vitrine): regras puras, sem Nest nem banco.
 // Visível = produto ACTIVE de loja APPROVED. Disponível = variante ativa com estoque
 // maior que o reservado; produto sem nenhuma está esgotado.
+import type { Category, SizeType } from './category.js';
 import type { ProductCondition } from './product.js';
-import { SIZE_GRID } from './size-grid.js';
+import type { SizeChart } from './size-chart.js';
+import { SIZE_GRID, sizeIndex } from './size-grid.js';
 
 export const LISTING_SORTS = ['newest', 'price_asc', 'price_desc'] as const;
 export type ListingSort = (typeof LISTING_SORTS)[number];
@@ -66,4 +68,96 @@ export function pageOf(found: readonly ListingItem[], limit: number, sort: Listi
   const items = found.slice(0, limit);
   const last = items.at(-1);
   return { items, next: last && found.length > limit ? positionOf(last, sort) : null };
+}
+
+// ── Página do produto ─────────────────────────────────────────────────────────
+
+/** Até quantas unidades o visitante é avisado de que está acabando (spec 03 H5). */
+const LOW_STOCK = 2;
+
+export interface Availability {
+  available: boolean;
+  /** 1 ou 2 quando são as últimas; nulo senão. A quantidade exata nunca sai (ASM-035). */
+  lowStock: number | null;
+}
+
+/** `free` é o estoque menos o reservado. */
+export function availabilityOf(free: number): Availability {
+  return { available: free > 0, lowStock: free > 0 && free <= LOW_STOCK ? free : null };
+}
+
+export interface VariantStock {
+  id: string;
+  free: number;
+}
+
+export interface StorefrontVariant extends VariantStock {
+  size: string;
+  color: string;
+  colorHex: string;
+  priceCents: number;
+  compareAtCents: number | null;
+}
+
+export interface StorefrontProduct {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  condition: ProductCondition;
+  categoryId: string;
+  store: { slug: string; name: string };
+  /** Na ordem; a primeira é a capa. `color` nulo vale para todas as cores. */
+  images: { path: string; alt: string; color: string | null }[];
+  variants: StorefrontVariant[];
+}
+
+export interface StorefrontProductDetail extends StorefrontProduct {
+  category: CategoryContext;
+}
+
+export const isSoldOut = (variants: readonly VariantStock[]): boolean => variants.every(({ free }) => free <= 0);
+
+/** Na ordem dos tamanhos da categoria e, dentro de cada um, por cor. */
+export function sortVariants(variants: readonly StorefrontVariant[], sizeType: SizeType): StorefrontVariant[] {
+  return variants.toSorted(
+    (a, b) => sizeIndex(sizeType, a.size) - sizeIndex(sizeType, b.size) || a.color.localeCompare(b.color, 'pt-BR'),
+  );
+}
+
+export interface CategoryContext {
+  /** Do departamento até a categoria do produto, só com as ativas: as outras não têm página (ASM-034). */
+  path: { name: string; slug: string }[];
+  sizeType: SizeType;
+  sizeChart: SizeChart | null;
+}
+
+export function categoryContextOf(categories: readonly Category[], id: string): CategoryContext {
+  const byId = new Map(categories.map((category) => [category.id, category]));
+  const leaf = byId.get(id);
+  if (!leaf) throw new Error(`Categoria ${id} não está na árvore.`);
+
+  const path: CategoryContext['path'] = [];
+  for (let node: Category | undefined = leaf; node; node = node.parentId ? byId.get(node.parentId) : undefined) {
+    if (node.archivedAt === null) path.unshift({ name: node.name, slug: node.slug });
+  }
+  return { path, sizeType: leaf.sizeType, sizeChart: leaf.sizeChart };
+}
+
+// ── Lojas ─────────────────────────────────────────────────────────────────────
+
+export interface StoreProfile {
+  slug: string;
+  name: string;
+  bio: string;
+  instagram: string | null;
+  joinedAt: Date | null;
+}
+
+export interface StoreSummary {
+  slug: string;
+  name: string;
+  bio: string;
+  /** Quantos produtos estão à venda agora (visíveis e disponíveis). */
+  productCount: number;
 }

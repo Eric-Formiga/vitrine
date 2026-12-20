@@ -1,4 +1,13 @@
-import type { ListingFilters, ListingItem, ListingPosition, ListingSort } from '../domain/storefront.js';
+import type {
+  ListingFilters,
+  ListingItem,
+  ListingPosition,
+  ListingSort,
+  StorefrontProduct,
+  StoreProfile,
+  StoreSummary,
+  VariantStock,
+} from '../domain/storefront.js';
 
 export interface ListingQuery {
   filters: ListingFilters;
@@ -12,6 +21,14 @@ export interface ListingQuery {
 export interface StorefrontRepository {
   /** Disponíveis primeiro e, dentro de cada grupo, na ordem pedida. */
   list(query: ListingQuery): Promise<ListingItem[]>;
+  /** O produto visível, com as variantes ativas; nulo se não estiver à venda (AC-100). */
+  findProduct(storeSlug: string, productSlug: string): Promise<StorefrontProduct | null>;
+  /** O estoque livre das variantes ativas de um produto visível; nulo se não estiver à venda. */
+  findStock(productId: string): Promise<VariantStock[] | null>;
+  /** A loja aprovada; nulo para as outras situações. */
+  findStore(slug: string): Promise<StoreProfile | null>;
+  /** Lojas aprovadas com pelo menos um produto à venda, por nome. */
+  listStores(): Promise<StoreSummary[]>;
 }
 
 export const STOREFRONT_REPOSITORY = Symbol('STOREFRONT_REPOSITORY');

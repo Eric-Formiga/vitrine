@@ -29,11 +29,11 @@ Legenda de acesso: 🌐 público · 👤 autenticado · 🏪 vendedor · 🛡️
 |---|---|---|---|
 | GET | `/categories` | 🌐 | Árvore de categorias |
 | GET | `/products` | 🌐 | Produtos à venda: ativos, de loja aprovada e com alguma variante disponível. Filtros `category` (slug, inclui as subcategorias; inexistente ou arquivada: 404 `CATEGORY_NOT_FOUND`), `seller` (slug da loja), `size=P,M` (qualquer um), `priceMin` e `priceMax` (centavos), `condition`, `promo` e `includeSoldOut` (esgotados marcados com `soldOut`, no fim). Tamanho, preço e promoção valem para a mesma variante. `sort`: `newest` (padrão), `price_asc` ou `price_desc`. `limit` até 24. Responde `{ data, nextCursor }`; o cursor vale só para a mesma ordenação. Filtro inválido: 400. Feature `busca`: `q`, `color`, `facets` e `sort=relevance` |
-| GET | `/products/{slug}` | 🌐 | Detalhe com variantes e imagens |
-| GET | `/products/{id}/availability` | 🌐 | Estoque disponível por variante (não cacheado) |
+| GET | `/products/{id}/availability` | 🌐 | Disponibilidade de agora por variante (`available`, `lowStock` 1 ou 2), sem a quantidade exata; `Cache-Control: no-store`. Produto que não está à venda: 404 `PRODUCT_NOT_FOUND` |
 | GET | `/products/{id}/reviews` | 🌐 | Avaliações paginadas + distribuição |
-| GET | `/stores/{slug}` | 🌐 | Perfil público da loja |
-| GET | `/stores/{slug}/products` | 🌐 | Produtos da loja |
+| GET | `/stores` | 🌐 | Lojas aprovadas com algum produto à venda, por nome, com a quantidade |
+| GET | `/stores/{loja}` | 🌐 | Perfil público: nome, bio, Instagram e data de entrada. Loja não aprovada: 404 `SELLER_NOT_FOUND`. Os produtos dela vêm de `/products?seller={loja}` |
+| GET | `/stores/{loja}/products/{produto}` | 🌐 | Página do produto: fotos na ordem, variantes ativas na ordem dos tamanhos com a disponibilidade, loja e caminho da categoria com o guia de medidas. O slug do produto só é único na loja. Fora de venda: 404 `PRODUCT_NOT_FOUND`; esgotado: 200 com `soldOut` |
 
 ### Carrinho e frete
 | Método | Rota | Acesso | Descrição |

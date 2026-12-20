@@ -1,11 +1,11 @@
 {
   "feature": "vitrine",
-  "timestamp": "2026-12-20T19:44:53.173Z",
-  "gitRev": "449ae0d",
+  "timestamp": "2026-12-20T19:50:15.573Z",
+  "gitRev": "92003ee",
   "command": "node scripts/spec-tests.mjs",
   "reporter": "vitest-json",
   "exitCode": 0,
-  "testsParsed": 216,
+  "testsParsed": 223,
   "results": {
     "AC-087": {
       "status": "pass",
@@ -40,6 +40,31 @@
     "AC-093": {
       "status": "pass",
       "testName": "US-032 — O visitante encontra produtos à venda AC-093: os esgotados entram marcados e no fim @spec:AC-093 AC-093: os esgotados entram marcados e no fim @spec:AC-093",
+      "method": "vitest-json"
+    },
+    "AC-099": {
+      "status": "pass",
+      "testName": "US-034 — O visitante vê o produto (API) AC-099: detalhe do produto pela loja e pelo slug @spec:AC-099 @spec:US-034 AC-099: detalhe do produto pela loja e pelo slug @spec:AC-099 @spec:US-034",
+      "method": "vitest-json"
+    },
+    "AC-100": {
+      "status": "pass",
+      "testName": "US-034 — O visitante vê o produto (API) AC-100: o que não está à venda não existe para o visitante @spec:AC-100 AC-100: o que não está à venda não existe para o visitante @spec:AC-100",
+      "method": "vitest-json"
+    },
+    "AC-101": {
+      "status": "pass",
+      "testName": "US-034 — O visitante vê o produto (API) AC-101: disponibilidade sempre fresca, sem a quantidade exata @spec:AC-101 AC-101: disponibilidade sempre fresca, sem a quantidade exata @spec:AC-101",
+      "method": "vitest-json"
+    },
+    "AC-107": {
+      "status": "pass",
+      "testName": "US-035 e US-036 — As lojas para o visitante (API) AC-107: perfil público da loja, sem nenhum dado interno @spec:AC-107 @spec:US-035 AC-107: perfil público da loja, sem nenhum dado interno @spec:AC-107 @spec:US-035",
+      "method": "vitest-json"
+    },
+    "AC-110": {
+      "status": "pass",
+      "testName": "US-035 e US-036 — As lojas para o visitante (API) AC-110: só as lojas com produtos à venda @spec:AC-110 AC-110: só as lojas com produtos à venda @spec:AC-110",
       "method": "vitest-json"
     }
   },

@@ -1,17 +1,22 @@
-import { Controller, Get, Inject, Query } from '@nestjs/common';
+import { Controller, Get, Header, Inject, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { Public } from '../../../shared/auth/public.decorator.js';
 import { ApiProblems, ApiZodResponse } from '../../../shared/openapi/openapi.js';
+import { IdParam } from '../../../shared/validation/id-param.pipe.js';
 import { ZodValidationPipe } from '../../../shared/validation/zod-validation.js';
 import { STORAGE_GATEWAY, type StorageGateway } from '../../media/application/storage-gateway.port.js';
+import { GetAvailabilityUseCase } from '../application/get-availability.use-case.js';
 import { ListStorefrontUseCase } from '../application/list-storefront.use-case.js';
 import {
   ApiListingQuery,
   type ListingQueryParams,
   listingQuerySchema,
+  type ProductAvailabilityResponse,
+  productAvailabilitySchema,
   type ProductCardPage,
   productCardPageSchema,
+  toAvailability,
   toProductCardPage,
 } from './storefront.dto.js';
 
@@ -22,6 +27,7 @@ import {
 export class ProductsController {
   constructor(
     private readonly listStorefront: ListStorefrontUseCase,
+    private readonly getAvailability: GetAvailabilityUseCase,
     @Inject(STORAGE_GATEWAY) private readonly storage: StorageGateway,
   ) {}
 
@@ -52,5 +58,17 @@ export class ProductsController {
       limit: query.limit,
     });
     return toProductCardPage(page, (path) => this.storage.publicUrl(path));
+  }
+
+  @Get(':id/availability')
+  @Header('cache-control', 'no-store')
+  @ApiOperation({
+    summary: 'Disponibilidade de agora',
+    description: 'Por variante, sem a quantidade exata. Produto que não está à venda: 404 PRODUCT_NOT_FOUND.',
+  })
+  @ApiZodResponse(200, productAvailabilitySchema)
+  @ApiProblems(404)
+  async availability(@IdParam() id: string): Promise<ProductAvailabilityResponse> {
+    return toAvailability(await this.getAvailability.execute(id));
   }
 }
