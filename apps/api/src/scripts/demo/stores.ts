@@ -22,6 +22,9 @@ export interface DemoStore {
   shipping: ShippingSettings;
 }
 
+// ATENÇÃO: são chaves de TESTE do Banco Central, usadas só no sandbox do Asaas. Não
+// pertencem a nenhuma loja e não recebem repasse de verdade: servem para a demonstração
+// passar pela conferência da chave Pix e pelo fluxo de repasse simulado.
 const SANDBOX_PIX_KEYS = ['cliente-a00001@pix.bcb.gov.br', 'cliente-a00002@pix.bcb.gov.br', 'cliente-a00003@pix.bcb.gov.br'];
 
 function pixKeyFor(index: number): PixKey {
