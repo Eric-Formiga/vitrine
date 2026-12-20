@@ -22,6 +22,9 @@ export default defineConfig({
       CLERK_JWT_KEY: 'chave-publica-de-teste',
       CLERK_SECRET_KEY: 'sk_' + 'test_' + 'marcador',
       CLERK_AUTHORIZED_PARTIES: 'http://localhost:3000',
+      // Limite de pedidos por IP bem alto: as suítes fazem milhares de chamadas do mesmo IP. O teste
+      // do próprio limite (rate-limit.e2e-spec.ts) sobe o app com um limite baixo.
+      RATE_LIMIT_PER_MINUTE: '1000000',
       // Chave fixa de teste (32 bytes): os documentos das lojas de teste são cifrados com ela.
       SELLER_DOCUMENT_KEY: Buffer.alloc(32, 7).toString('base64'),
     },

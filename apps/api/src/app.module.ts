@@ -20,6 +20,7 @@ import { HealthModule } from './shared/health/health.module.js';
 import { loggerModule } from './shared/logging/logger.module.js';
 import { PrismaModule } from './shared/prisma/prisma.module.js';
 import { QueueModule } from './shared/queue/queue.module.js';
+import { RateLimitModule } from './shared/rate-limit/rate-limit.module.js';
 
 export interface AppModuleOptions {
   env: Env;
@@ -39,6 +40,8 @@ export class AppModule {
         ConfigModule.forRoot(env),
         loggerModule(env, logStream),
         PrismaModule,
+        // Antes do IdentityModule: o limite roda antes do login e conta também os pedidos sem token.
+        RateLimitModule,
         AuditModule,
         QueueModule,
         StorefrontCacheModule,

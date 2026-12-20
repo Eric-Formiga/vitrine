@@ -2,6 +2,7 @@ import 'reflect-metadata';
 
 import type { INestApplication, ModuleMetadata } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Logger } from 'nestjs-pino';
 import type { DestinationStream } from 'pino';
 
@@ -32,7 +33,7 @@ export async function createApp(options: CreateAppOptions = {}): Promise<INestAp
   // Falha antes de montar qualquer coisa se a configuração estiver errada (AC-015).
   const env = loadEnv(options.env ?? process.env);
 
-  const app = await NestFactory.create(
+  const app = await NestFactory.create<NestExpressApplication>(
     AppModule.forRoot({
       env,
       logStream: options.logStream,
@@ -45,6 +46,10 @@ export async function createApp(options: CreateAppOptions = {}): Promise<INestAp
     { bufferLogs: true, rawBody: true },
   );
   app.useLogger(app.get(Logger));
+
+  // Atrás de um proxy (Railway), o IP de quem chamou vem do X-Forwarded-For, mas só se a
+  // configuração disser quantos proxies são de confiança: sem isso qualquer um forjaria o IP.
+  if (env.TRUST_PROXY_HOPS > 0) app.set('trust proxy', env.TRUST_PROXY_HOPS);
 
   // Health checks ficam fora da versão; o resto da API, sob /v1 (ASM-003).
   app.setGlobalPrefix('v1', { exclude: ['health/live', 'health/ready'] });
