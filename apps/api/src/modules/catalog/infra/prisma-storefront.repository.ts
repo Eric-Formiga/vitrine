@@ -27,6 +27,7 @@ interface ListingRow {
   compare_at_cents: number | null;
   sold_out: boolean;
   published_at: Date;
+  score: number | null;
 }
 
 // `p` é o produto e `v` a variante em todas as consultas daqui.
@@ -38,6 +39,7 @@ const VISIBLE = { status: 'ACTIVE', seller: { status: 'APPROVED' } } as const;
 
 /** Esgotados por último; o id desempata, para a ordem ser sempre a mesma (AC-091). */
 const ORDER_BY: Record<ListingSort, Prisma.Sql> = {
+  relevance: Prisma.sql`a.sold_out, r.score DESC, p.id DESC`,
   newest: Prisma.sql`a.sold_out, p.published_at DESC, p.id DESC`,
   price_asc: Prisma.sql`a.sold_out, p.min_price_cents, p.id`,
   price_desc: Prisma.sql`a.sold_out, p.min_price_cents DESC, p.id DESC`,
@@ -47,12 +49,13 @@ const ORDER_BY: Record<ListingSort, Prisma.Sql> = {
 export class PrismaStorefrontRepository implements StorefrontRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list({ filters, sort, after, take }: ListingQuery): Promise<ListingItem[]> {
-    const where = [...productConditions(filters), variantCondition(filters), ...(after ? [isAfter(after)] : [])];
+  async list({ filters, sort, after, take, fuzzy = false }: ListingQuery): Promise<ListingItem[]> {
+    const text = filters.text ? textSearch(filters.text, fuzzy) : NO_TEXT;
+    const where = [...productConditions(filters), variantCondition(filters), text.condition, ...(after ? [isAfter(after)] : [])];
     const rows = await this.prisma.$queryRaw<ListingRow[]>`
       SELECT p.id, p.slug, p.title, p.condition::text AS condition, p.published_at, p.min_price_cents,
              s.slug AS store_slug, s.store_name, cover.path AS cover_path,
-             cheapest.compare_at_cents, a.sold_out
+             cheapest.compare_at_cents, a.sold_out, ${text.score} AS score
       FROM products p
       JOIN sellers s ON s.id = p.seller_id
       CROSS JOIN LATERAL (
@@ -65,6 +68,7 @@ export class PrismaStorefrontRepository implements StorefrontRepository {
         LIMIT 1
       ) cheapest ON true
       LEFT JOIN product_images cover ON cover.product_id = p.id AND cover.position = 0
+      ${text.joins}
       WHERE p.status = 'ACTIVE' AND s.status = 'APPROVED' AND ${Prisma.join(where, ' AND ')}
       ORDER BY ${ORDER_BY[sort]}
       LIMIT ${take}`;
@@ -136,6 +140,51 @@ export class PrismaStorefrontRepository implements StorefrontRepository {
   }
 }
 
+// ── Busca por texto (feature busca) ───────────────────────────────────────────
+
+interface TextSearch {
+  joins: Prisma.Sql;
+  condition: Prisma.Sql;
+  score: Prisma.Sql;
+}
+
+const NO_TEXT: TextSearch = { joins: Prisma.empty, condition: Prisma.sql`true`, score: Prisma.sql`NULL::float8` };
+
+/**
+ * Corte de parecença para os erros de digitação (ASM-042), medido no Postgres: "camsia" →
+ * "camisa" dá 0,43 e "vestdo" → "vestido" 0,57, mas "calca" → "camisa" dá 0,33.
+ */
+const FUZZY_MIN = 0.4;
+
+/**
+ * O termo é sempre parâmetro (AC-124). `qa` exige todas as palavras (o `websearch_to_tsquery`
+ * trata aspas e sinais como texto); `qo` aceita qualquer uma, montada só com os radicais do
+ * termo, sem operadores e sem reduzi-los de novo. A nota separa em faixas: todas as palavras (20+), parte delas (10+)
+ * e título parecido (0 a 1); dentro da faixa, o `ts_rank_cd` (normalizado, de 0 a 1) desempata.
+ */
+function textSearch(text: string, fuzzy: boolean): TextSearch {
+  const similar = Prisma.sql`word_similarity(immutable_unaccent(lower(${text})), immutable_unaccent(lower(p.title)))`;
+  const joins = Prisma.sql`
+      CROSS JOIN (
+        SELECT websearch_to_tsquery('pt_unaccent', ${text}) AS qa,
+               -- Conversão direta (::tsquery), sem to_tsquery: os radicais já vêm reduzidos, e
+               -- reduzir de novo estraga alguns ("ateli" viraria "atel"). Sem radical: NULL.
+               NULLIF(array_to_string(ARRAY(
+                 SELECT quote_literal(lexeme) FROM unnest(tsvector_to_array(to_tsvector('pt_unaccent', ${text}))) AS lexeme
+               ), ' | '), '')::tsquery AS qo
+      ) q
+      CROSS JOIN LATERAL (
+        SELECT (CASE
+          WHEN p.search_vector @@ q.qa THEN 20 + ts_rank_cd(p.search_vector, q.qa, 32)
+          WHEN p.search_vector @@ q.qo THEN 10 + ts_rank_cd(p.search_vector, q.qo, 32)
+          ELSE ${similar}
+        END)::float8 AS score
+      ) r`;
+  const matches = Prisma.sql`p.search_vector @@ q.qo`;
+  const condition = fuzzy ? Prisma.sql`(${matches} OR ${similar} > ${FUZZY_MIN})` : matches;
+  return { joins, condition, score: Prisma.sql`r.score` };
+}
+
 function productConditions({ categoryIds, sellerSlug, condition }: ListingFilters): Prisma.Sql[] {
   const conditions: Prisma.Sql[] = [];
   if (categoryIds) conditions.push(Prisma.sql`p.category_id = ANY(${[...categoryIds]}::uuid[])`);
@@ -158,6 +207,7 @@ function variantCondition({ sizes, priceMinCents, priceMaxCents, promo, includeS
 
 function isAfter({ sort, soldOut, key, id }: ListingPosition): Prisma.Sql {
   const inGroup = {
+    relevance: Prisma.sql`(r.score, p.id) < (${Number(key)}::float8, ${id}::uuid)`,
     newest: Prisma.sql`(p.published_at, p.id) < (${String(key)}::timestamp, ${id}::uuid)`,
     price_asc: Prisma.sql`(p.min_price_cents, p.id) > (${Number(key)}::int, ${id}::uuid)`,
     price_desc: Prisma.sql`(p.min_price_cents, p.id) < (${Number(key)}::int, ${id}::uuid)`,
@@ -177,5 +227,6 @@ function toListingItem(row: ListingRow): ListingItem {
     compareAtCents: row.compare_at_cents,
     soldOut: row.sold_out,
     publishedAt: row.published_at,
+    ...(row.score === null ? {} : { score: row.score }),
   };
 }

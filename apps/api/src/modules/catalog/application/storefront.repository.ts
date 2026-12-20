@@ -15,6 +15,8 @@ export interface ListingQuery {
   /** Só o que vem depois deste lugar na ordem. */
   after: ListingPosition | null;
   take: number;
+  /** Inclui os de título parecido (erros de digitação). Só faz sentido com termo. */
+  fuzzy?: boolean;
 }
 
 // Porta de leitura do visitante, separada da do vendedor: daqui só sai o que é visível.

@@ -36,7 +36,8 @@ export class ProductsController {
     summary: 'Produtos à venda',
     description:
       'Produtos ativos de lojas aprovadas. Tamanho, preço e promoção valem para a mesma variante. ' +
-      'Esgotados ficam de fora, a não ser com includeSoldOut. Categoria inexistente: 404 CATEGORY_NOT_FOUND.',
+      'Esgotados ficam de fora, a não ser com includeSoldOut. Com q, busca por texto e ordena por relevância. ' +
+      'Categoria inexistente: 404 CATEGORY_NOT_FOUND.',
   })
   @ApiListingQuery()
   @ApiZodResponse(200, productCardPageSchema)
@@ -45,6 +46,7 @@ export class ProductsController {
     const page = await this.listStorefront.execute({
       categorySlug: query.category,
       filters: {
+        text: query.q,
         sellerSlug: query.seller,
         condition: query.condition,
         sizes: query.size,

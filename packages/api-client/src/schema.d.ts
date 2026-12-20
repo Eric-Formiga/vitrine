@@ -178,7 +178,7 @@ export interface paths {
         };
         /**
          * Produtos à venda
-         * @description Produtos ativos de lojas aprovadas. Tamanho, preço e promoção valem para a mesma variante. Esgotados ficam de fora, a não ser com includeSoldOut. Categoria inexistente: 404 CATEGORY_NOT_FOUND.
+         * @description Produtos ativos de lojas aprovadas. Tamanho, preço e promoção valem para a mesma variante. Esgotados ficam de fora, a não ser com includeSoldOut. Com q, busca por texto e ordena por relevância. Categoria inexistente: 404 CATEGORY_NOT_FOUND.
          */
         get: operations["ProductsController_list"];
         put?: never;
@@ -1674,6 +1674,8 @@ export interface operations {
     ProductsController_list: {
         parameters: {
             query?: {
+                /** @description Busca por texto, até 100 caracteres: título, categoria, loja e descrição; tolera acentos e erros de digitação. */
+                q?: unknown;
                 /** @description Slug da categoria; inclui as subcategorias. */
                 category?: unknown;
                 /** @description Slug da loja. */
@@ -1689,8 +1691,8 @@ export interface operations {
                 promo?: boolean;
                 /** @description Inclui os esgotados, no fim da lista. */
                 includeSoldOut?: boolean;
-                /** @description Padrão: newest. */
-                sort?: "newest" | "price_asc" | "price_desc";
+                /** @description Padrão: relevance com q, newest sem q. relevance sem q: 400. */
+                sort?: "newest" | "price_asc" | "price_desc" | "relevance";
                 /** @description De 1 a 24 (padrão 24). */
                 limit?: number;
                 /** @description O nextCursor da página anterior, com os mesmos filtros e ordenação. */
