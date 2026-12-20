@@ -71,6 +71,14 @@ describe('US-046 — O carrinho do visitante se junta ao da conta', () => {
     expect(adotado.status).toBe(200);
     expect(await quantidades(ana.id)).toEqual({ [v.doBruno!]: 2 });
     expect((await t.prisma.cart.findFirstOrThrow({ where: { userId: ana.id } })).tokenHash).toBeNull();
+    // Com carrinho na conta: a soma para no disponível (3 livres, abaixo do máximo de 10), e a
+    // vendedora continua sem levar a própria loja.
+    await t.prisma.productVariant.update({ where: { id: v.doBruno! }, data: { stock: 3 } });
+    const terceiro = await cart.add({}, v.doBruno!, 2);
+    const tokenTerceiro = terceiro.body.cartToken as string;
+    await cart.add({ token: tokenTerceiro }, v.B!, 1);
+    await cart.merge({ auth: ana.auth, token: tokenTerceiro });
+    expect(await quantidades(ana.id)).toEqual({ [v.doBruno!]: 3 });
   });
 
   // Dado: uma junção já feita
