@@ -39,6 +39,13 @@ const envSchema = z.object({
   SITE_URL: z.url({ protocol: /^https?$/ }).optional(),
   // Segredo combinado com o site (o mesmo REVALIDATE_SECRET dele), 32 caracteres ou mais.
   REVALIDATE_SECRET: z.string().min(32).max(255).optional(),
+  // Limite de pedidos por IP, por minuto, em toda a API (RNF-7). Ficam de fora o /health e os
+  // webhooks do Clerk e do Asaas. Passou disso: 429 RATE_LIMITED com Retry-After.
+  RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).max(1_000_000).default(100),
+  // Quantos proxies de confiança há entre a internet e a API (Railway: 1). Com 0, o cabeçalho
+  // X-Forwarded-For é ignorado e o IP é o de quem abriu a conexão; atrás de um proxy isso faria
+  // todo mundo parecer o mesmo IP. Com n, o IP vem do X-Forwarded-For, contando n proxies a partir do último.
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
   // Chave que protege o CPF/CNPJ das lojas (ASM-016): 32 bytes em base64.
   // Gere com: node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
   SELLER_DOCUMENT_KEY: z

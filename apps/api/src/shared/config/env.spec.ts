@@ -48,6 +48,8 @@ describe('US-007 — A API não sobe com configuração errada', () => {
       CLERK_AUTHORIZED_PARTIES: ['http://localhost:3000'],
       ASAAS_API_URL: 'https://api-sandbox.asaas.com/v3',
       SUPABASE_STORAGE_BUCKET: 'product-images',
+      RATE_LIMIT_PER_MINUTE: 100,
+      TRUST_PROXY_HOPS: 0,
       SELLER_DOCUMENT_KEY: VALID.SELLER_DOCUMENT_KEY,
     });
   });
@@ -88,5 +90,19 @@ describe('US-007 — A API não sobe com configuração errada', () => {
 
   it('RUN_WORKER aceita "false" para a API só enfileirar', () => {
     expect(loadEnv({ ...VALID, RUN_WORKER: 'false' }).RUN_WORKER).toBe(false);
+  });
+
+  it('o limite por IP tem 100 por minuto de padrão e aceita só inteiros de 1 a 1.000.000', () => {
+    expect(loadEnv({ ...VALID, RATE_LIMIT_PER_MINUTE: '30' }).RATE_LIMIT_PER_MINUTE).toBe(30);
+    for (const valor of ['0', '-1', '1.5', 'muitos', '', '1000001']) {
+      expect(() => loadEnv({ ...VALID, RATE_LIMIT_PER_MINUTE: valor }), valor).toThrow(/RATE_LIMIT_PER_MINUTE \(inválida\)/);
+    }
+  });
+
+  it('atrás de quantos proxies a API está: 0 de padrão, de 0 a 10, só inteiros', () => {
+    expect(loadEnv({ ...VALID, TRUST_PROXY_HOPS: '1' }).TRUST_PROXY_HOPS).toBe(1);
+    for (const valor of ['-1', '1.5', 'um', '11']) {
+      expect(() => loadEnv({ ...VALID, TRUST_PROXY_HOPS: valor }), valor).toThrow(/TRUST_PROXY_HOPS \(inválida\)/);
+    }
   });
 });

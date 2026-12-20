@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { Public } from '../../../shared/auth/public.decorator.js';
 import { ENV } from '../../../shared/config/config.module.js';
 import type { Env } from '../../../shared/config/env.js';
+import { SkipRateLimit } from '../../../shared/rate-limit/skip-rate-limit.decorator.js';
 import { RecordAsaasEventUseCase } from '../application/record-asaas-event.use-case.js';
 
 // Só o que a Vitrine usa do aviso: id do evento, tipo e id do objeto. O resto (status,
@@ -22,6 +23,7 @@ const sha256 = (value: string) => createHash('sha256').update(value).digest();
 // POST /v1/webhooks/asaas — o Asaas avisa mudanças em cobranças, checkouts e transferências.
 // Público para o login; quem protege é o token no cabeçalho asaas-access-token (AC-040).
 @Public()
+@SkipRateLimit()
 @Controller('webhooks/asaas')
 export class AsaasWebhookController {
   constructor(

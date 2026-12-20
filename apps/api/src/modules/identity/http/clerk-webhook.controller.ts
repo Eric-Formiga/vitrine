@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { Public } from '../../../shared/auth/public.decorator.js';
 import { ENV } from '../../../shared/config/config.module.js';
 import type { Env } from '../../../shared/config/env.js';
+import { SkipRateLimit } from '../../../shared/rate-limit/skip-rate-limit.decorator.js';
 import { type ClerkUserEvent, SyncClerkUserUseCase } from '../application/sync-clerk-user.use-case.js';
 
 // Só os campos do payload do Clerk que a Vitrine usa.
@@ -27,6 +28,7 @@ const clerkEvent = z.discriminatedUnion('type', [
 // POST /v1/webhooks/clerk — o Clerk avisa quando uma conta é criada, alterada ou excluída.
 // Público para o login, mas protegido pela assinatura do aviso.
 @Public()
+@SkipRateLimit()
 @Controller('webhooks/clerk')
 export class ClerkWebhookController {
   private readonly webhook: Webhook;
