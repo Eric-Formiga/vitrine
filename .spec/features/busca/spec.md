@@ -203,11 +203,11 @@ Como visitante, quero buscar de qualquer página, pelo cabeçalho, com o teclado
 
 | ID | Suposição | Status | Resolução |
 |---|---|---|---|
-| ASM-040 | O texto de busca de cada produto (título, categoria, loja e descrição, com os pesos) fica numa coluna mantida pelo banco, com índice GIN. Como categoria e loja estão em outras tabelas, ela é mantida por gatilhos: muda o produto, o nome da categoria ou o da loja, e a coluna se atualiza | aberta | |
-| ASM-041 | A família de cor é calculada pelo banco a partir do `color_hex` (coluna gerada), com uma regra só, por matiz, saturação e luminosidade. O vendedor não escolhe a família; se ela sair estranha para uma cor, ajusta-se a regra | aberta | |
-| ASM-042 | A relevância usa o `ts_rank_cd` do Postgres; a parecença para erros de digitação usa `word_similarity` (trigramas, `pg_trgm`) no título sem acentos, com corte de 0,4. Medido em 20/12/2026: "camsia" → "camisa" dá 0,43 e "vestdo" → "vestido" 0,57, mas "calca" → "camisa" dá 0,33; com 0,3, "calca" traria as camisas | aberta | |
-| ASM-043 | A busca não tem cache próprio: a página é dinâmica, e o catálogo da demonstração (48 produtos) responde rápido sem isso | aberta | |
-| ASM-044 | O filtro de loja passa a aceitar vários slugs (`seller=a,b`). Um slug só continua funcionando como antes, para a página da loja | aberta | |
+| ASM-040 | O texto de busca de cada produto (título, categoria, loja e descrição, com os pesos) fica numa coluna mantida pelo banco, com índice GIN. Como categoria e loja estão em outras tabelas, ela é mantida por gatilhos: muda o produto, o nome da categoria ou o da loja, e a coluna se atualiza | confirmada | confirmado pelo dono do produto em 20/12/2026 |
+| ASM-041 | A família de cor é calculada pelo banco a partir do `color_hex` (coluna gerada), com uma regra só, por matiz, saturação e luminosidade. O vendedor não escolhe a família; se ela sair estranha para uma cor, ajusta-se a regra | confirmada | confirmado pelo dono do produto em 20/12/2026 |
+| ASM-042 | A relevância usa o `ts_rank_cd` do Postgres; a parecença para erros de digitação usa `word_similarity` (trigramas, `pg_trgm`) no título sem acentos, com corte de 0,4. Medido em 20/12/2026: "camsia" → "camisa" dá 0,43 e "vestdo" → "vestido" 0,57, mas "calca" → "camisa" dá 0,33; com 0,3, "calca" traria as camisas | confirmada | confirmado pelo dono do produto em 20/12/2026 |
+| ASM-043 | A busca não tem cache próprio: a página é dinâmica, e o catálogo da demonstração (48 produtos) responde rápido sem isso | confirmada | confirmado pelo dono do produto em 20/12/2026 |
+| ASM-044 | O filtro de loja passa a aceitar vários slugs (`seller=a,b`). Um slug só continua funcionando como antes, para a página da loja | confirmada | confirmado pelo dono do produto em 20/12/2026 |
 
 ## Perguntas em aberto
 
