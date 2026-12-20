@@ -17,7 +17,7 @@
   Status: pendente | em-andamento | concluida
     (atalho: `onp-spec tarefa <feature> <T-xxx> <status>`)
 
-## T-033 — Busca por texto na API: acentos, pesos, erros de digitação e relevância [pendente]
+## T-033 — Busca por texto na API: acentos, pesos, erros de digitação e relevância [concluida]
 - Refs: US-039, AC-120, AC-121, AC-122, AC-123, AC-124, AC-125
 - Arquivos: apps/api/prisma/schema.prisma, apps/api/prisma/migrations, apps/api/src/modules/catalog/domain/storefront.ts, apps/api/src/modules/catalog/domain/storefront.spec.ts, apps/api/src/modules/catalog/application/storefront.repository.ts, apps/api/src/modules/catalog/application/list-storefront.use-case.ts, apps/api/src/modules/catalog/infra/prisma-storefront.repository.ts, apps/api/src/modules/catalog/http/storefront.dto.ts, apps/api/src/modules/catalog/http/products.controller.ts, apps/api/test/support/product-test-kit.ts, apps/api/test/storefront-search.e2e-spec.ts, packages/api-client/openapi.json, packages/api-client/src/schema.d.ts, docs/API.md, docs/DATA_MODEL.md, docs/adr/0007-busca-postgres-fts.md
 - Notas:
@@ -30,7 +30,12 @@
   - Pesos: título A; categoria e loja B; descrição C. Consulta com `websearch_to_tsquery('pt_unaccent', q)`: aspas e sinais viram texto, sem quebrar (AC-124). O termo é sempre parâmetro, nunca concatenado.
   - Erros de digitação (AC-122): conta primeiro os que casam de verdade; se forem menos de 5, entram também os de título parecido (`word_similarity > 0,4`, ASM-042), depois deles.
   - Relevância: nova ordenação `relevance`, padrão quando há termo e recusada sem ele. O cursor leva a nota (número) e o id; ele também guarda um resumo do termo, para recusar o uso com outro termo (AC-125).
-  - **Passa pelo revisor:** é a primeira consulta que recebe texto livre do visitante.
+  - **Passou pelo revisor:** duas mudanças pedidas e feitas. O caractere nulo no termo dava 500 (agora caracteres de controle em `q`, `category` e `seller` são 400), e o ADR-0007, o DATA_MODEL e o API.md foram alinhados ao código. Das sugestões entraram: o `search_path` da função sem acentos (para o schema `extensions` do Supabase), o `textHashOf` no domínio, com teste, e o registro no ADR do índice de trigramas que ficou de fora.
+  - Feito assim:
+    - **Duas consultas de texto:** `qa` (todas as palavras, pelo `websearch_to_tsquery`) e `qo` (qualquer uma, montada com os radicais do termo e convertida direto com `::tsquery`; o `to_tsquery` reduziria os radicais de novo, e "ateli" viraria "atel").
+    - **Nota em faixas** num `LATERAL`, usada na ordem e no cursor; o cursor de relevância guarda a nota, o id e um resumo do termo.
+    - **Erros de digitação:** `word_similarity` > 0,4, medido num Postgres descartável (ASM-042). O 0,3 da nota original faria "calca" trazer as camisas.
+    - **Prova por mutação:** 9 defeitos injetados. Dois escaparam na primeira rodada (a faixa de todas as palavras e o peso de categoria e loja); os testes foram reforçados, e os 9 passaram a derrubar o critério certo.
 
 ## T-034 — Cor, loja e contagens na API [pendente]
 - Refs: US-040, AC-126, AC-127, AC-128, AC-129

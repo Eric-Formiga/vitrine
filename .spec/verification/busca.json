@@ -1,0 +1,42 @@
+{
+  "feature": "busca",
+  "timestamp": "2026-12-20T21:20:26.628Z",
+  "gitRev": "ce7b222",
+  "command": "node scripts/spec-tests.mjs",
+  "reporter": "vitest-json",
+  "exitCode": 0,
+  "testsParsed": 255,
+  "results": {
+    "AC-120": {
+      "status": "pass",
+      "testName": "US-039 — O visitante encontra produtos pelo que escreve AC-120: acentos, maiúsculas, plurais e ordem das palavras @spec:AC-120 @spec:US-039 AC-120: acentos, maiúsculas, plurais e ordem das palavras @spec:AC-120 @spec:US-039",
+      "method": "vitest-json"
+    },
+    "AC-121": {
+      "status": "pass",
+      "testName": "US-039 — O visitante encontra produtos pelo que escreve AC-121: título pesa mais que categoria e loja, que pesam mais que a descrição @spec:AC-121 AC-121: título pesa mais que categoria e loja, que pesam mais que a descrição @spec:AC-121",
+      "method": "vitest-json"
+    },
+    "AC-122": {
+      "status": "pass",
+      "testName": "US-039 — O visitante encontra produtos pelo que escreve AC-122: erro de digitação ainda encontra @spec:AC-122 AC-122: erro de digitação ainda encontra @spec:AC-122",
+      "method": "vitest-json"
+    },
+    "AC-123": {
+      "status": "pass",
+      "testName": "US-039 — O visitante encontra produtos pelo que escreve AC-123: a busca respeita o que está à venda, os filtros e as ordenações @spec:AC-123 AC-123: a busca respeita o que está à venda, os filtros e as ordenações @spec:AC-123",
+      "method": "vitest-json"
+    },
+    "AC-124": {
+      "status": "pass",
+      "testName": "US-039 — O visitante encontra produtos pelo que escreve AC-124: termo estranho não quebra nada @spec:AC-124 AC-124: termo estranho não quebra nada @spec:AC-124",
+      "method": "vitest-json"
+    },
+    "AC-125": {
+      "status": "pass",
+      "testName": "US-039 — O visitante encontra produtos pelo que escreve AC-125: \"carregar mais\" na ordem de relevância @spec:AC-125 AC-125: \"carregar mais\" na ordem de relevância @spec:AC-125",
+      "method": "vitest-json"
+    }
+  },
+  "principles": {}
+}
