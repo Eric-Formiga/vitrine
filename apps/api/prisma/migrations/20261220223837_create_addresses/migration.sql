@@ -28,7 +28,7 @@ ALTER TABLE "addresses" ADD CONSTRAINT "addresses_user_id_fkey" FOREIGN KEY ("us
 
 
 -- Uma pessoa tem no máximo um endereço principal. É o banco quem garante, mesmo com dois pedidos
--- ao mesmo tempo (o Prisma não declara índice parcial, como o do SKU das variantes).
+-- ao mesmo tempo (declarado também no schema.prisma, como o do SKU das variantes, para a próxima migração gerada não o apagar).
 CREATE UNIQUE INDEX "addresses_user_id_default_key" ON "addresses"("user_id") WHERE (is_default);
 
 -- O formato também é conferido no banco: CEP só com 8 dígitos e UF com 2 letras maiúsculas.

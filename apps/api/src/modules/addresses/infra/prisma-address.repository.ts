@@ -31,7 +31,9 @@ export class PrismaAddressRepository implements AddressRepository {
   write<T>(userId: string, work: (session: AddressSession) => Promise<T>): Promise<T> {
     return this.prisma.$transaction(async (tx) => {
       // Trava a pessoa até o fim da transação: as escritas dela entram uma depois da outra.
-      await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
+      // NO KEY: serializa as escritas de endereço da pessoa sem bloquear outras tabelas que
+      // apontam para ela (carrinho, auditoria). Sugestão da revisão.
+      await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR NO KEY UPDATE`;
       return work(sessionOf(tx, userId));
     });
   }
