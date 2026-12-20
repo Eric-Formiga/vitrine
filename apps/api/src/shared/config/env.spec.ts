@@ -74,6 +74,13 @@ describe('US-007 — A API não sobe com configuração errada', () => {
     expect(() => loadEnv({ ...VALID, SUPABASE_URL: 'http://projeto.supabase.co' })).toThrow(/SUPABASE_URL \(inválida\)/);
   });
 
+  it('sem as variáveis do site a API sobe; o segredo precisa de 32 caracteres', () => {
+    expect(loadEnv(VALID).SITE_URL).toBeUndefined();
+    expect(loadEnv({ ...VALID, SITE_URL: 'http://localhost:3000', REVALIDATE_SECRET: 'x'.repeat(32) }).SITE_URL).toBe('http://localhost:3000');
+    expect(() => loadEnv({ ...VALID, REVALIDATE_SECRET: 'curto' })).toThrow(/REVALIDATE_SECRET \(inválida\)/);
+    expect(() => loadEnv({ ...VALID, SITE_URL: 'ftp://site' })).toThrow(/SITE_URL \(inválida\)/);
+  });
+
   it('aceita várias origens autorizadas separadas por vírgula', () => {
     const env = loadEnv({ ...VALID, CLERK_AUTHORIZED_PARTIES: 'http://localhost:3000, http://localhost:3001' });
     expect(env.CLERK_AUTHORIZED_PARTIES).toEqual(['http://localhost:3000', 'http://localhost:3001']);

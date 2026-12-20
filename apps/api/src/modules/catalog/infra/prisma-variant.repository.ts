@@ -76,14 +76,16 @@ export class PrismaVariantRepository implements VariantRepository {
     const next = 'delta' in change ? Prisma.sql`v.stock + ${change.delta}::int` : Prisma.sql`${change.absolute}::int`;
     // Uma escrita só: a condição e a soma acontecem com a linha travada, então ajustes
     // simultâneos se enfileiram e nenhum se perde (AC-078).
-    const [row] = await this.prisma.$queryRaw<{ stock: number }[]>`
+    // O subselect trava a linha e lê o estoque de antes: o aviso ao site só sai quando a
+    // disponibilidade muda (AC-115).
+    const [row] = await this.prisma.$queryRaw<{ stock: number; previous: number; reserved: number; product_id: string }[]>`
       UPDATE product_variants v SET stock = ${next}, updated_at = now()
-      FROM products p
-      WHERE v.id = ${variantId}::uuid AND v.seller_id = ${sellerId}::uuid AND v.archived_at IS NULL
+      FROM products p, (SELECT id, stock AS previous FROM product_variants WHERE id = ${variantId}::uuid FOR UPDATE) o
+      WHERE v.id = o.id AND v.id = ${variantId}::uuid AND v.seller_id = ${sellerId}::uuid AND v.archived_at IS NULL
         AND p.id = v.product_id AND p.status <> 'ARCHIVED'
         AND ${next} >= v.reserved AND ${next} <= ${STOCK_MAX}::int
-      RETURNING v.stock`;
-    if (row) return { kind: 'adjusted', stock: row.stock };
+      RETURNING v.stock, o.previous, v.reserved, v.product_id`;
+    if (row) return { kind: 'adjusted', stock: row.stock, previousStock: row.previous, reserved: row.reserved, productId: row.product_id };
 
     // Não gravou: descobre por quê, para responder com o erro certo.
     const variant = await this.prisma.productVariant.findFirst({

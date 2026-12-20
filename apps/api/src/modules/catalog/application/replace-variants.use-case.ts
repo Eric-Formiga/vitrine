@@ -8,6 +8,7 @@ import { CATEGORY_REPOSITORY, type CategoryRepository } from './category.reposit
 import { PRODUCT_IMAGE_REPOSITORY, type ProductImageRepository } from './product-image.repository.js';
 import { PRODUCT_REPOSITORY, type ProductRef, type ProductRepository } from './product.repository.js';
 import { VARIANT_REPOSITORY, type VariantRepository } from './variant.repository.js';
+import { AnnounceChangeService } from '../../storefront-cache/application/announce-change.service.js';
 
 export interface ProductVariants {
   product: Product;
@@ -24,6 +25,7 @@ export class ReplaceVariantsUseCase {
     @Inject(CATEGORY_REPOSITORY) private readonly categories: CategoryRepository,
     @Inject(VARIANT_REPOSITORY) private readonly variants: VariantRepository,
     @Inject(PRODUCT_IMAGE_REPOSITORY) private readonly images: ProductImageRepository,
+    private readonly cache: AnnounceChangeService,
   ) {}
 
   async execute(ref: ProductRef, incoming: readonly VariantInput[]): Promise<ProductVariants> {
@@ -43,6 +45,7 @@ export class ReplaceVariantsUseCase {
       const saved = await this.variants.apply(tx, current, plan);
       return { changes: { minPriceCents: plan.minPriceCents }, value: sortVariants(sizeType, saved) };
     });
+    await this.cache.announce({ kind: 'product', productId: product.id, sellerId: product.sellerId });
     return { product, variants: value };
   }
 }

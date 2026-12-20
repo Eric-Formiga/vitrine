@@ -3,15 +3,19 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { Category } from '../domain/category.js';
 import { CategoryNotFoundError, InvalidCategoryParentError } from '../domain/category-errors.js';
 import { CATEGORY_REPOSITORY, type CategoryRepository } from './category.repository.js';
+import { AnnounceChangeService } from '../../storefront-cache/application/announce-change.service.js';
 
 // Restaurar (AC-033): só a categoria escolhida volta; as descendentes continuam
 // arquivadas. Exige a pai ativa, para nunca existir categoria ativa sob uma arquivada.
 @Injectable()
 export class RestoreCategoryUseCase {
-  constructor(@Inject(CATEGORY_REPOSITORY) private readonly categories: CategoryRepository) {}
+  constructor(
+    @Inject(CATEGORY_REPOSITORY) private readonly categories: CategoryRepository,
+    private readonly cache: AnnounceChangeService,
+  ) {}
 
   async execute(id: string): Promise<Category> {
-    return this.categories.write(async (session) => {
+    const category = await this.categories.write(async (session) => {
       const all = await session.findAll();
       const current = all.find((c) => c.id === id);
       if (!current) throw new CategoryNotFoundError();
@@ -25,5 +29,7 @@ export class RestoreCategoryUseCase {
       await session.audit(id, current, restored);
       return restored;
     });
+    await this.cache.announce({ kind: 'categories' });
+    return category;
   }
 }
