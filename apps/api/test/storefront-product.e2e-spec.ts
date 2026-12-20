@@ -155,7 +155,8 @@ describe('US-034 — O visitante vê o produto (API)', () => {
         { size: 'P', stock: 10, reserved: 10 },
         { size: 'M', stock: 5, reserved: 3 },
         { size: 'G', stock: 8 },
-        { size: 'GG', archived: true },
+        { size: 'GG', stock: 4, reserved: 1 },
+        { size: 'XGG', archived: true },
       ],
     });
     const variantes = await t.prisma.productVariant.findMany({ where: { productId: id } });
@@ -166,13 +167,21 @@ describe('US-034 — O visitante vê o produto (API)', () => {
     expect(res.status).toBe(200);
     expect(res.headers['cache-control']).toBe('no-store');
     expect(res.body.soldOut).toBe(false);
-    expect(res.body.variants).toHaveLength(3);
+    expect(res.body.variants).toHaveLength(4);
     expect(res.body.variants).toEqual(
       expect.arrayContaining([
         { id: idDe('P'), available: false, lowStock: null },
         { id: idDe('M'), available: true, lowStock: 2 },
         { id: idDe('G'), available: true, lowStock: null },
+        // 3 livres: já não são "as últimas" (só 1 ou 2).
+        { id: idDe('GG'), available: true, lowStock: null },
       ]),
     );
+
+    // A página do produto (em cache) nasce com a mesma disponibilidade.
+    const pagina = await abrir('loja-ana', 'vestido');
+    const resumo = (list: { id: string; available: boolean; lowStock: number | null }[]) =>
+      list.map(({ id: variantId, available, lowStock }) => ({ variantId, available, lowStock })).toSorted((a, b) => a.variantId.localeCompare(b.variantId));
+    expect(resumo(pagina.body.variants)).toEqual(resumo(res.body.variants));
   });
 });
