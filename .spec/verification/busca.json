@@ -1,11 +1,11 @@
 {
   "feature": "busca",
-  "timestamp": "2026-12-20T21:28:25.906Z",
-  "gitRev": "a112230",
+  "timestamp": "2026-12-20T21:32:52.440Z",
+  "gitRev": "341a9a7",
   "command": "node scripts/spec-tests.mjs",
   "reporter": "vitest-json",
   "exitCode": 0,
-  "testsParsed": 260,
+  "testsParsed": 289,
   "results": {
     "AC-120": {
       "status": "pass",
@@ -55,6 +55,11 @@
     "AC-129": {
       "status": "pass",
       "testName": "US-040 — Cor, loja e contagens AC-129: as contagens só vêm quando pedidas, e só na primeira página @spec:AC-129 AC-129: as contagens só vêm quando pedidas, e só na primeira página @spec:AC-129",
+      "method": "vitest-json"
+    },
+    "AC-130": {
+      "status": "pass",
+      "testName": "US-041 — A caixa de busca sugere enquanto a pessoa digita AC-130: sugere os produtos visíveis que começam com o termo, com foto, preço e endereço, e as categorias @spec:AC-130 @spec:US-041 AC-130: sugere os produtos visíveis que começam com o termo, com foto, preço e endereço, e as categorias @spec:AC-130 @spec:US-041",
       "method": "vitest-json"
     }
   },

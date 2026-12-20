@@ -9,6 +9,7 @@ import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
 import { MediaModule } from './modules/media/media.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
+import { SearchModule } from './modules/search/search.module.js';
 import { SellersModule } from './modules/sellers/sellers.module.js';
 import { StorefrontCacheModule } from './modules/storefront-cache/storefront-cache.module.js';
 import { AuditModule } from './shared/audit/audit.module.js';
@@ -45,6 +46,7 @@ export class AppModule {
         IdentityModule.forRoot({ clerkGateway }),
         MediaModule.forRoot({ storageGateway }),
         CatalogModule,
+        SearchModule,
         PaymentsModule.forRoot({ paymentGateway }),
         SellersModule,
         ...imports,
