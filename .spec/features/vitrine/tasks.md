@@ -38,7 +38,7 @@
     - **Preço vazio** (`priceMax=`) é 400, e não zero: um formulário com o campo em branco esconderia todos os produtos.
     - **Prova por mutação:** 12 defeitos injetados (loja suspensa, reservado, variante arquivada, categoria arquivada, subcategorias, desempate, cursor, promoção e preço "de"); os 12 derrubaram o teste do critério certo.
 
-## T-027 — Detalhe, disponibilidade e lojas na API [pendente]
+## T-027 — Detalhe, disponibilidade e lojas na API [concluida]
 - Refs: AC-099, AC-100, AC-101, US-035, AC-107, AC-110
 - Arquivos: apps/api/src/modules/catalog/catalog.module.ts, apps/api/src/modules/catalog/domain/storefront.ts, apps/api/src/modules/catalog/domain/storefront.spec.ts, apps/api/src/modules/catalog/application/storefront.repository.ts, apps/api/src/modules/catalog/application/get-storefront-product.use-case.ts, apps/api/src/modules/catalog/application/get-availability.use-case.ts, apps/api/src/modules/catalog/application/list-stores.use-case.ts, apps/api/src/modules/catalog/infra/prisma-storefront.repository.ts, apps/api/src/modules/catalog/http/storefront.dto.ts, apps/api/src/modules/catalog/http/products.controller.ts, apps/api/src/modules/catalog/http/stores.controller.ts, apps/api/test/storefront-product.e2e-spec.ts, apps/api/test/storefront-stores.e2e-spec.ts, packages/api-client/openapi.json, packages/api-client/src/schema.d.ts, docs/API.md
 - Notas:
