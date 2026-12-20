@@ -18,7 +18,7 @@
     (atalho: `onp-spec tarefa <feature> <T-xxx> <status>`)
 -->
 
-## T-026 — Listagem pública na API: visíveis, filtros, ordenação e cursor [pendente]
+## T-026 — Listagem pública na API: visíveis, filtros, ordenação e cursor [concluida]
 - Refs: US-032, AC-087, AC-088, AC-089, AC-090, AC-091, AC-092, AC-093
 - Arquivos: apps/api/prisma/schema.prisma, apps/api/prisma/migrations, apps/api/src/modules/catalog/catalog.module.ts, apps/api/src/modules/catalog/domain/storefront.ts, apps/api/src/modules/catalog/domain/storefront.spec.ts, apps/api/src/modules/catalog/application/storefront.repository.ts, apps/api/src/modules/catalog/application/list-storefront.use-case.ts, apps/api/src/modules/catalog/infra/prisma-storefront.repository.ts, apps/api/src/modules/catalog/http/storefront.dto.ts, apps/api/src/modules/catalog/http/products.controller.ts, apps/api/test/support/product-test-kit.ts, apps/api/test/storefront-listing.e2e-spec.ts, packages/api-client/openapi.json, packages/api-client/src/schema.d.ts, docs/API.md, docs/DATA_MODEL.md
 - Notas:
@@ -32,6 +32,11 @@
   - Categoria: a árvore já é lida inteira; os ids das descendentes ativas saem dela.
   - Índice para os mais novos: `(status, published_at DESC, id)`. O de preço já existe.
   - SQL com `Prisma.sql` e parâmetros; nada concatenado.
+  - Feito assim:
+    - **Leitura:** `PrismaStorefrontRepository.list` é uma consulta só. "Esgotado" é calculado num `LATERAL` e entra na ordem e no cursor; o preço "de" vem da variante ativa mais barata.
+    - **Cursor:** base64url de `{ sort, soldOut, key, id }`, conferido com Zod antes de chegar ao banco: cada ordenação só aceita o próprio tipo de chave.
+    - **Preço vazio** (`priceMax=`) é 400, e não zero: um formulário com o campo em branco esconderia todos os produtos.
+    - **Prova por mutação:** 12 defeitos injetados (loja suspensa, reservado, variante arquivada, categoria arquivada, subcategorias, desempate, cursor, promoção e preço "de"); os 12 derrubaram o teste do critério certo.
 
 ## T-027 — Detalhe, disponibilidade e lojas na API [pendente]
 - Refs: AC-099, AC-100, AC-101, US-035, AC-107, AC-110

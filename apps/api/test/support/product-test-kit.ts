@@ -90,11 +90,13 @@ export async function insertVariant(
   prisma: TestApp['prisma'],
   store: TestStore,
   productId: string,
-  { size, color = 'Preto', stock = 5, priceCents = 19900, archived = false }: {
+  { size, color = 'Preto', stock = 5, reserved = 0, priceCents = 19900, compareAtCents = null, archived = false }: {
     size: string;
     color?: string;
     stock?: number;
+    reserved?: number;
     priceCents?: number;
+    compareAtCents?: number | null;
     archived?: boolean;
   },
 ): Promise<void> {
@@ -108,9 +110,44 @@ export async function insertVariant(
       color,
       colorHex: '#000000',
       priceCents,
+      compareAtCents,
       stock,
+      reserved,
       weightGrams: 300,
       archivedAt: archived ? new Date() : null,
     },
   });
+}
+
+type TestVariant = Parameters<typeof insertVariant>[3];
+
+/** Produto já publicado, direto no banco, com a grade e a capa (para as rotas do visitante). */
+export async function insertListedProduct(
+  prisma: TestApp['prisma'],
+  store: TestStore,
+  { slug, categoryId, variants = [{ size: 'M' }], status = 'ACTIVE', condition = 'NEW', publishedAt = new Date() }: {
+    slug: string;
+    categoryId: string;
+    variants?: TestVariant[];
+    status?: 'DRAFT' | 'ACTIVE' | 'SUSPENDED' | 'ARCHIVED';
+    condition?: 'NEW' | 'USED';
+    publishedAt?: Date;
+  },
+): Promise<string> {
+  const prices = variants.filter((variant) => !variant.archived).map((variant) => variant.priceCents ?? 19900);
+  const product = await prisma.product.create({
+    data: {
+      sellerId: store.sellerId,
+      categoryId,
+      title: slug,
+      slug,
+      condition,
+      status,
+      publishedAt: status === 'DRAFT' ? null : publishedAt,
+      minPriceCents: prices.length > 0 ? Math.min(...prices) : null,
+    },
+  });
+  await insertImage(prisma, store, product.id);
+  for (const variant of variants) await insertVariant(prisma, store, product.id, variant);
+  return product.id;
 }

@@ -28,7 +28,7 @@ Legenda de acesso: 🌐 público · 👤 autenticado · 🏪 vendedor · 🛡️
 | Método | Rota | Acesso | Descrição |
 |---|---|---|---|
 | GET | `/categories` | 🌐 | Árvore de categorias |
-| GET | `/products` | 🌐 | Lista/busca: `q, category, size, color, priceMin, priceMax, seller, condition, sort(relevance\|newest\|price_asc\|price_desc\|best_selling), cursor` → inclui `facets` |
+| GET | `/products` | 🌐 | Produtos à venda: ativos, de loja aprovada e com alguma variante disponível. Filtros `category` (slug, inclui as subcategorias; inexistente ou arquivada: 404 `CATEGORY_NOT_FOUND`), `seller` (slug da loja), `size=P,M` (qualquer um), `priceMin` e `priceMax` (centavos), `condition`, `promo` e `includeSoldOut` (esgotados marcados com `soldOut`, no fim). Tamanho, preço e promoção valem para a mesma variante. `sort`: `newest` (padrão), `price_asc` ou `price_desc`. `limit` até 24. Responde `{ data, nextCursor }`; o cursor vale só para a mesma ordenação. Filtro inválido: 400. Feature `busca`: `q`, `color`, `facets` e `sort=relevance` |
 | GET | `/products/{slug}` | 🌐 | Detalhe com variantes e imagens |
 | GET | `/products/{id}/availability` | 🌐 | Estoque disponível por variante (não cacheado) |
 | GET | `/products/{id}/reviews` | 🌐 | Avaliações paginadas + distribuição |

@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest';
+
+import { type ListingItem, pageOf, positionOf } from './storefront.js';
+
+const item = (n: number): ListingItem => ({
+  id: `id-${n}`,
+  slug: `produto-${n}`,
+  title: `Produto ${n}`,
+  condition: 'NEW',
+  store: { slug: 'loja', name: 'Loja' },
+  coverPath: null,
+  priceCents: n * 100,
+  compareAtCents: null,
+  soldOut: n === 3,
+  publishedAt: new Date(Date.UTC(2026, 0, n)),
+});
+
+describe('página da listagem', () => {
+  it('AC-092: só há próxima página quando sobra item além do limite @spec:AC-092', () => {
+    const tres = [item(1), item(2), item(3)];
+
+    expect(pageOf(tres, 2, 'price_asc')).toEqual({
+      items: [tres[0], tres[1]],
+      next: { sort: 'price_asc', soldOut: false, key: 200, id: 'id-2' },
+    });
+    expect(pageOf(tres, 3, 'price_asc').next).toBeNull();
+    expect(pageOf([], 3, 'newest')).toEqual({ items: [], next: null });
+  });
+
+  it('AC-093: a posição guarda a data nos mais novos, o preço nas outras e se está esgotado @spec:AC-093', () => {
+    expect(positionOf(item(3), 'newest')).toEqual({ sort: 'newest', soldOut: true, key: '2026-01-03T00:00:00.000Z', id: 'id-3' });
+    expect(positionOf(item(3), 'price_desc').key).toBe(300);
+  });
+});

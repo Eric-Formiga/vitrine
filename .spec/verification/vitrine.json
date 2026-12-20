@@ -1,0 +1,47 @@
+{
+  "feature": "vitrine",
+  "timestamp": "2026-12-20T19:44:53.173Z",
+  "gitRev": "449ae0d",
+  "command": "node scripts/spec-tests.mjs",
+  "reporter": "vitest-json",
+  "exitCode": 0,
+  "testsParsed": 216,
+  "results": {
+    "AC-087": {
+      "status": "pass",
+      "testName": "US-032 — O visitante encontra produtos à venda AC-087: a listagem traz só o que está à venda @spec:AC-087 @spec:US-032 AC-087: a listagem traz só o que está à venda @spec:AC-087 @spec:US-032",
+      "method": "vitest-json"
+    },
+    "AC-088": {
+      "status": "pass",
+      "testName": "US-032 — O visitante encontra produtos à venda AC-088: a categoria inclui as subcategorias @spec:AC-088 AC-088: a categoria inclui as subcategorias @spec:AC-088",
+      "method": "vitest-json"
+    },
+    "AC-089": {
+      "status": "pass",
+      "testName": "US-032 — O visitante encontra produtos à venda AC-089: filtros combinados valem para a mesma variante @spec:AC-089 AC-089: filtros combinados valem para a mesma variante @spec:AC-089",
+      "method": "vitest-json"
+    },
+    "AC-090": {
+      "status": "pass",
+      "testName": "US-032 — O visitante encontra produtos à venda AC-090: filtro inválido é recusado com o motivo @spec:AC-090 AC-090: filtro inválido é recusado com o motivo @spec:AC-090",
+      "method": "vitest-json"
+    },
+    "AC-091": {
+      "status": "pass",
+      "testName": "US-032 — O visitante encontra produtos à venda AC-091: ordenação por mais novos, menor e maior preço @spec:AC-091 AC-091: ordenação por mais novos, menor e maior preço @spec:AC-091",
+      "method": "vitest-json"
+    },
+    "AC-092": {
+      "status": "pass",
+      "testName": "US-032 — O visitante encontra produtos à venda AC-092: \"carregar mais\" não repete nem pula produtos @spec:AC-092 AC-092: \"carregar mais\" não repete nem pula produtos @spec:AC-092",
+      "method": "vitest-json"
+    },
+    "AC-093": {
+      "status": "pass",
+      "testName": "US-032 — O visitante encontra produtos à venda AC-093: os esgotados entram marcados e no fim @spec:AC-093 AC-093: os esgotados entram marcados e no fim @spec:AC-093",
+      "method": "vitest-json"
+    }
+  },
+  "principles": {}
+}

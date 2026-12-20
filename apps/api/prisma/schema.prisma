@@ -187,6 +187,7 @@ model Product {
   @@unique([sellerId, slug])
   @@index([sellerId, status, createdAt(sort: Desc)])
   @@index([status, categoryId, minPriceCents])
+  @@index([status, publishedAt(sort: Desc), id(sort: Desc)])
   @@map("products")
 }
 

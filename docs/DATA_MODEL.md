@@ -158,6 +158,7 @@ Transições são implementadas no domínio (`sellerOrder.ship(tracking)`), que 
 | products | GIN(`search_vector`) | busca textual |
 | products | GIN(`title gin_trgm_ops`) | tolerância a erro de digitação |
 | products | (`status`, `category_id`, `min_price_cents`) | PLP filtrada/ordenada |
+| products | (`status`, `published_at DESC`, `id DESC`) | mais novos: PLP e home |
 | products | (`seller_id`, `status`) | página da loja, painel |
 | product_variants | (`product_id`), (`size`), (`color`) | facetas |
 | seller_orders | (`seller_id`, `status`, `created_at DESC`) | painel do vendedor |
