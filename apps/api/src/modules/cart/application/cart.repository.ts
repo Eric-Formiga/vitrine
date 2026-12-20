@@ -1,4 +1,5 @@
 import type { Cart, CartItem, SellableVariant } from '../domain/cart.js';
+import type { CartLine, CartReview } from '../domain/cart-review.js';
 
 /** Onde achar o carrinho: pela conta ou pelo hash do token do visitante. */
 export type CartLookup = { userId: string } | { tokenHash: string };
@@ -30,6 +31,19 @@ export interface CartRepository {
   /** Cria o item ou troca a quantidade, gravando o preço visto agora. */
   saveItem(cartId: string, variantId: string, quantity: number, priceSeenCents: number): Promise<CartItem>;
   removeItem(cartId: string, itemId: string): Promise<boolean>;
+  /** Os itens com o estado de agora da variante, do produto e da loja (AC-143). */
+  lines(cartId: string): Promise<CartLine[]>;
+  /** Grava as quantidades ajustadas e os preços vistos pela leitura (ASM-046). */
+  applyReview(cartId: string, updates: CartReview['updates']): Promise<void>;
+  /**
+   * Junta o carrinho do visitante ao da conta, numa transação (AC-146): soma por variante,
+   * limitado ao disponível e ao máximo por item; deixa de fora o que não está à venda e o que é
+   * da loja `ownSellerId` (RN-16); apaga o do visitante. Sem carrinho na conta, o do visitante
+   * passa a ser o dela.
+   */
+  merge(userId: string, guestTokenHash: string, ownSellerId: string | null): Promise<void>;
+  /** Apaga os carrinhos de visitante sem uso desde `before` (AC-145); devolve quantos. */
+  deleteGuestCartsUnusedSince(before: Date): Promise<number>;
 }
 
 export const CART_REPOSITORY = Symbol('CART_REPOSITORY');

@@ -12,3 +12,6 @@ export const IS_OPTIONAL_AUTH = 'vitrine:isOptionalAuth';
  * logada; com ele, o token é conferido como em qualquer rota privada (inválido: 401).
  */
 export const OptionalAuth = (): MethodDecorator & ClassDecorator => SetMetadata(IS_OPTIONAL_AUTH, true);
+
+/** Numa classe com @OptionalAuth(), esta rota exige login (ex.: juntar o carrinho). */
+export const RequiredAuth = (): MethodDecorator => SetMetadata(IS_OPTIONAL_AUTH, false);

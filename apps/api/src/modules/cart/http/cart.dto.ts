@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { MAX_QUANTITY } from '../domain/cart.js';
 import type { AddItemResult } from '../application/add-item.use-case.js';
 import type { CartItem } from '../domain/cart.js';
+import type { CartReview } from '../domain/cart-review.js';
 
 // Formatos das rotas do carrinho (feature carrinho). A saída é montada campo a campo.
 
@@ -46,4 +47,86 @@ export function toCartItemRef({ id, variantId, quantity: qty }: CartItem): CartI
 
 export function toAddCartItemResponse({ item, itemCount, cartToken }: AddItemResult): AddCartItemResponse {
   return cartToken ? { item: toCartItemRef(item), itemCount, cartToken } : { item: toCartItemRef(item), itemCount };
+}
+
+// ── Leitura (AC-143, AC-144) ──────────────────────────────────────────────────
+
+const shippingSchema = z
+  .discriminatedUnion('status', [
+    z.object({ status: z.literal('ok'), priceCents: z.int(), free: z.boolean(), handlingDays: z.int().describe('Prazo de postagem da loja, em dias úteis.') }),
+    z.object({ status: z.literal('unavailable').describe('A loja ainda não configurou o frete: não dá para comprar dela.') }),
+  ])
+  .nullable()
+  .describe('Nulo sem CEP.');
+
+export const cartViewSchema = z
+  .object({
+    itemCount: z.int(),
+    zipCode: z.string().nullable(),
+    groups: z.array(
+      z.object({
+        store: z.object({ slug: z.string(), name: z.string() }),
+        items: z.array(
+          z.object({
+            id: z.uuid(),
+            variantId: z.uuid(),
+            productSlug: z.string(),
+            title: z.string(),
+            coverUrl: z.string().nullable(),
+            size: z.string(),
+            color: z.string(),
+            unitPriceCents: z.int(),
+            compareAtCents: z.int().nullable(),
+            quantity: z.int(),
+            totalCents: z.int().describe('Zero quando indisponível.'),
+            available: z.boolean().describe('Falso: produto fora de venda ou esgotado; fica fora dos totais.'),
+            adjusted: z.boolean().describe('A quantidade foi reduzida ao que há disponível.'),
+            priceChanged: z.object({ fromCents: z.int(), toCents: z.int() }).nullable().describe('Aparece uma vez, na leitura que mostra o preço novo.'),
+          }),
+        ),
+        subtotalCents: z.int(),
+        shipping: shippingSchema,
+      }),
+    ),
+    subtotalCents: z.int(),
+    shippingCents: z.int(),
+    discountCents: z.int().describe('Sempre 0 por enquanto (cupons na Fase 4).'),
+    totalCents: z.int(),
+  })
+  .meta({ id: 'CartView' });
+
+export type CartView = z.output<typeof cartViewSchema>;
+
+type PublicUrl = (path: string) => string | null;
+
+export function toCartView(review: CartReview, publicUrl: PublicUrl): CartView {
+  return {
+    itemCount: review.itemCount,
+    zipCode: null,
+    groups: review.groups.map((group) => ({
+      store: { slug: group.store.slug, name: group.store.name },
+      items: group.items.map((item) => ({
+        id: item.itemId,
+        variantId: item.variantId,
+        productSlug: item.productSlug,
+        title: item.title,
+        coverUrl: item.coverPath ? publicUrl(item.coverPath) : null,
+        size: item.size,
+        color: item.color,
+        unitPriceCents: item.priceCents,
+        compareAtCents: item.compareAtCents,
+        quantity: item.quantity,
+        totalCents: item.totalCents,
+        available: item.available,
+        adjusted: item.adjusted,
+        priceChanged: item.priceChanged,
+      })),
+      subtotalCents: group.subtotalCents,
+      shipping: null,
+    })),
+    subtotalCents: review.subtotalCents,
+    shippingCents: 0,
+    discountCents: 0,
+    totalCents: review.subtotalCents,
+  };
 }

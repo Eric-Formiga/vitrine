@@ -1,12 +1,17 @@
-import { Controller, Delete, HttpCode, Patch, Post } from '@nestjs/common';
-import { ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Controller, Delete, Get, HttpCode, Inject, Patch, Post, Req } from '@nestjs/common';
+import { ApiBearerAuth, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
+import type { Request } from 'express';
 
-import { OptionalAuth } from '../../../shared/auth/public.decorator.js';
-import { ApiProblems, ApiZodResponse } from '../../../shared/openapi/openapi.js';
+import { OptionalAuth, RequiredAuth } from '../../../shared/auth/public.decorator.js';
+import { ApiProblems, ApiZodResponse, SECURITY_SCHEME } from '../../../shared/openapi/openapi.js';
 import { IdParam } from '../../../shared/validation/id-param.pipe.js';
 import { ZodBody } from '../../../shared/validation/zod-validation.js';
+import { STORAGE_GATEWAY, type StorageGateway } from '../../media/application/storage-gateway.port.js';
+import { CurrentUser, type CurrentUserData } from '../../identity/http/current-user.decorator.js';
 import { AddItemUseCase } from '../application/add-item.use-case.js';
 import { ChangeItemUseCase } from '../application/change-item.use-case.js';
+import { MergeCartsUseCase } from '../application/merge-carts.use-case.js';
+import { ReadCartUseCase } from '../application/read-cart.use-case.js';
 import type { CartOwner } from '../domain/cart.js';
 import {
   type AddCartItemBody,
@@ -15,10 +20,13 @@ import {
   addCartItemSchema,
   type CartItemRef,
   cartItemRefSchema,
+  type CartView,
+  cartViewSchema,
   type ChangeCartItemBody,
   changeCartItemSchema,
   toAddCartItemResponse,
   toCartItemRef,
+  toCartView,
 } from './cart.dto.js';
 import { CART_TOKEN_HEADER, CurrentCartOwner } from './cart-owner.decorator.js';
 
@@ -37,7 +45,40 @@ export class CartController {
   constructor(
     private readonly addItem: AddItemUseCase,
     private readonly changeItem: ChangeItemUseCase,
+    private readonly readCart: ReadCartUseCase,
+    private readonly mergeCarts: MergeCartsUseCase,
+    @Inject(STORAGE_GATEWAY) private readonly storage: StorageGateway,
   ) {}
+
+  @Get()
+  @ApiOperation({
+    summary: 'O carrinho, conferido',
+    description:
+      'Agrupado por loja, com preço, estoque e situação de agora: priceChanged (uma vez), available e adjusted. ' +
+      'Sem carrinho, ou com token desconhecido, o carrinho vazio.',
+  })
+  @ApiZodResponse(200, cartViewSchema)
+  @ApiProblems(401)
+  async get(@CurrentCartOwner() owner: CartOwner): Promise<CartView> {
+    return toCartView(await this.readCart.execute(owner), (path) => this.storage.publicUrl(path));
+  }
+
+  @Post('merge')
+  @HttpCode(200)
+  @RequiredAuth()
+  @ApiBearerAuth(SECURITY_SCHEME)
+  @ApiOperation({
+    summary: 'Juntar o carrinho do visitante ao da conta',
+    description:
+      'Exige login. Soma por variante, limitado ao disponível e a 10, sem o que é da loja de quem pede (RN-16), e apaga o do ' +
+      'visitante. Token ausente, desconhecido ou já usado: nada muda. Responde o carrinho da conta.',
+  })
+  @ApiZodResponse(200, cartViewSchema)
+  @ApiProblems(401)
+  async merge(@CurrentUser() user: CurrentUserData, @Req() req: Request): Promise<CartView> {
+    await this.mergeCarts.execute(user.id, req.header(CART_TOKEN_HEADER) ?? null);
+    return toCartView(await this.readCart.execute({ kind: 'user', userId: user.id }), (path) => this.storage.publicUrl(path));
+  }
 
   @Post('items')
   @ApiOperation({
