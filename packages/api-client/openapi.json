@@ -541,6 +541,149 @@
         ]
       }
     },
+    "/v1/products": {
+      "get": {
+        "description": "Produtos ativos de lojas aprovadas. Tamanho, preço e promoção valem para a mesma variante. Esgotados ficam de fora, a não ser com includeSoldOut. Categoria inexistente: 404 CATEGORY_NOT_FOUND.",
+        "operationId": "ProductsController_list",
+        "parameters": [
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "description": "Slug da categoria; inclui as subcategorias.",
+            "schema": {}
+          },
+          {
+            "name": "seller",
+            "required": false,
+            "in": "query",
+            "description": "Slug da loja.",
+            "schema": {}
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "description": "Tamanhos separados por vírgula, ex.: P,M (qualquer um deles).",
+            "schema": {}
+          },
+          {
+            "name": "priceMin",
+            "required": false,
+            "in": "query",
+            "description": "Em centavos.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "priceMax",
+            "required": false,
+            "in": "query",
+            "description": "Em centavos.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "condition",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "NEW",
+                "USED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "promo",
+            "required": false,
+            "in": "query",
+            "description": "Só com preço \"de\".",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "includeSoldOut",
+            "required": false,
+            "in": "query",
+            "description": "Inclui os esgotados, no fim da lista.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Padrão: newest.",
+            "schema": {
+              "enum": [
+                "newest",
+                "price_asc",
+                "price_desc"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "De 1 a 24 (padrão 24).",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "O nextCursor da página anterior, com os mesmos filtros e ordenação.",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductCardPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida (VALIDATION_FAILED, com a lista de campos em errors)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado (inclusive para quem não tem o papel exigido)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Produtos à venda",
+        "tags": [
+          "catálogo"
+        ]
+      }
+    },
     "/v1/seller/products": {
       "post": {
         "description": "O slug vem do título, único na loja. Responde com o ETag.",
@@ -4001,6 +4144,99 @@
           "suspension",
           "createdAt",
           "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "ProductCard": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Único dentro da loja."
+          },
+          "title": {
+            "type": "string"
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "NEW",
+              "USED"
+            ]
+          },
+          "store": {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "slug",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "coverUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "priceCents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Preço da variante mais barata, em centavos."
+          },
+          "compareAtCents": {
+            "nullable": true,
+            "description": "Preço \"de\" da variante mais barata; nulo fora de promoção.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "soldOut": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "condition",
+          "store",
+          "coverUrl",
+          "priceCents",
+          "compareAtCents",
+          "soldOut"
+        ],
+        "additionalProperties": false
+      },
+      "ProductCardPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductCard"
+            }
+          },
+          "nextCursor": {
+            "nullable": true,
+            "description": "Nulo na última página.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "nextCursor"
         ],
         "additionalProperties": false
       },

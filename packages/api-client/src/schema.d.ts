@@ -169,6 +169,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Produtos à venda
+         * @description Produtos ativos de lojas aprovadas. Tamanho, preço e promoção valem para a mesma variante. Esgotados ficam de fora, a não ser com includeSoldOut. Categoria inexistente: 404 CATEGORY_NOT_FOUND.
+         */
+        get: operations["ProductsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/seller/products": {
         parameters: {
             query?: never;
@@ -924,6 +944,30 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        ProductCard: {
+            /** Format: uuid */
+            id: string;
+            /** @description Único dentro da loja. */
+            slug: string;
+            title: string;
+            /** @enum {string} */
+            condition: "NEW" | "USED";
+            store: {
+                slug: string;
+                name: string;
+            };
+            coverUrl: string | null;
+            /** @description Preço da variante mais barata, em centavos. */
+            priceCents: number;
+            /** @description Preço "de" da variante mais barata; nulo fora de promoção. */
+            compareAtCents: number | null;
+            soldOut: boolean;
+        };
+        ProductCardPage: {
+            data: components["schemas"]["ProductCard"][];
+            /** @description Nulo na última página. */
+            nextCursor: string | null;
+        };
         ProductImageInput: {
             /** @description O `path` devolvido por POST /v1/seller/uploads. */
             path: string;
@@ -1463,6 +1507,66 @@ export interface operations {
             };
             /** @description A regra de negócio não permite */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ProductsController_list: {
+        parameters: {
+            query?: {
+                /** @description Slug da categoria; inclui as subcategorias. */
+                category?: unknown;
+                /** @description Slug da loja. */
+                seller?: unknown;
+                /** @description Tamanhos separados por vírgula, ex.: P,M (qualquer um deles). */
+                size?: unknown;
+                /** @description Em centavos. */
+                priceMin?: number;
+                /** @description Em centavos. */
+                priceMax?: number;
+                condition?: "NEW" | "USED";
+                /** @description Só com preço "de". */
+                promo?: boolean;
+                /** @description Inclui os esgotados, no fim da lista. */
+                includeSoldOut?: boolean;
+                /** @description Padrão: newest. */
+                sort?: "newest" | "price_asc" | "price_desc";
+                /** @description De 1 a 24 (padrão 24). */
+                limit?: number;
+                /** @description O nextCursor da página anterior, com os mesmos filtros e ordenação. */
+                cursor?: unknown;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductCardPage"];
+                };
+            };
+            /** @description Entrada inválida (VALIDATION_FAILED, com a lista de campos em errors) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Não encontrado (inclusive para quem não tem o papel exigido) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
