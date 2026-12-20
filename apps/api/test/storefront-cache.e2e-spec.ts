@@ -40,12 +40,20 @@ class FakeSite {
     return new Promise((resolve) => this.server.close(() => resolve()));
   }
 
-  /** Espera chegar um aviso com exatamente estas etiquetas (em qualquer ordem). */
-  async waitFor(tags: string[], timeoutMs = 15_000): Promise<void> {
+  /** Quantos avisos chegaram com exatamente estas etiquetas (em qualquer ordem). */
+  count(tags: string[]): number {
     const wanted = JSON.stringify(tags.toSorted());
+    return this.received.filter((r) => JSON.stringify(r.tags.toSorted()) === wanted).length;
+  }
+
+  /**
+   * Espera até `times` avisos com estas etiquetas. Contar, em vez de procurar um, impede
+   * que o aviso atrasado de um passo anterior seja tomado pelo do passo atual.
+   */
+  async waitFor(tags: string[], times = 1, timeoutMs = 15_000): Promise<void> {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
-      if (this.received.some((r) => JSON.stringify(r.tags.toSorted()) === wanted)) return;
+      if (this.count(tags) >= times) return;
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
     throw new Error(`nenhum aviso com ${tags.join(', ')}; recebidos: ${JSON.stringify(this.received)}`);
@@ -108,13 +116,15 @@ describe('US-037 — O que muda na loja aparece logo no site', () => {
       variants: [{ size: 'M', color: 'Preto', colorHex: '#000000', priceCents: 10000, stock: 3, weightGrams: 300 }],
     });
     expect(grade.status, JSON.stringify(grade.body)).toBe(200);
-    await site.waitFor(etiquetas);
+    await site.waitFor(etiquetas, 1);
 
     const path = `sellers/${ana.sellerId}/aviso.webp`;
     await t.prisma.upload.create({ data: { path, sellerId: ana.sellerId, contentType: 'image/webp', sizeBytes: 1000 } });
     storage.upload(path);
     const fotos = await comoAna(http().put(`/v1/seller/products/${id}/images`)).set('if-match', await ifMatch()).send({ images: [{ path }] });
     expect(fotos.status, JSON.stringify(fotos.body)).toBe(200);
+    await site.waitFor(etiquetas, 2);
+    let avisos = 2;
 
     for (const passo of [
       async () => comoAna(http().post(`/v1/seller/products/${id}/publish`)).set('if-match', await ifMatch()).send(),
@@ -123,23 +133,25 @@ describe('US-037 — O que muda na loja aparece logo no site', () => {
       () => http().post(`/v1/admin/products/${id}/reinstate`).set('authorization', admin.auth).send(),
       async () => comoAna(http().delete(`/v1/seller/products/${id}`)).set('if-match', await ifMatch()).send(),
     ]) {
-      site.received.length = 0;
       const res = await passo();
       expect(res.status, JSON.stringify(res.body)).toBeLessThan(300);
-      await site.waitFor(etiquetas);
+      await site.waitFor(etiquetas, ++avisos);
     }
 
-    site.received.length = 0;
+    const loja = ['catalog', 'store:loja-ana'];
     expect((await http().post(`/v1/admin/sellers/${ana.sellerId}/suspend`).set('authorization', admin.auth).send({ reason: 'Teste.' })).status).toBe(200);
-    await site.waitFor(['catalog', 'store:loja-ana']);
+    await site.waitFor(loja, 1);
     expect((await http().post(`/v1/admin/sellers/${ana.sellerId}/reinstate`).set('authorization', admin.auth).send()).status).toBe(200);
+    await site.waitFor(loja, 2);
 
-    site.received.length = 0;
     const categoria = await http().patch(`/v1/admin/categories/${vestidos}`).set('authorization', admin.auth).send({ name: 'Vestidos e saias' });
     expect(categoria.status).toBe(200);
     await site.waitFor(['catalog', 'categories']);
 
     expect(site.received.every((r) => r.secret === SEGREDO)).toBe(true);
+    // Um aviso por escrita aceita, nenhum a mais: a recusada (412) não avisou nada.
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    expect([site.count(etiquetas), site.count(loja)]).toEqual([avisos, 2]);
     // Nenhum aviso da escrita recusada: o título dela nunca foi gravado.
     expect((await t.prisma.product.findUniqueOrThrow({ where: { id } })).title).toBe('Vestido Aviso Novo');
   });
@@ -154,7 +166,7 @@ describe('US-037 — O que muda na loja aparece logo no site', () => {
     const res = await comoAna(http().patch(`/v1/seller/products/${id}`)).set('if-match', `"${await versao(id)}"`).send({ title: 'Mudou' });
 
     expect(res.status).toBe(200);
-    await site.waitFor(['catalog', `product:${id}`, 'store:loja-ana'], 30_000);
+    await site.waitFor(['catalog', `product:${id}`, 'store:loja-ana'], 1, 30_000);
     expect(site.failNext).toBe(0);
 
     // Sem SITE_URL e REVALIDATE_SECRET: grava normalmente e não põe nada na fila.
