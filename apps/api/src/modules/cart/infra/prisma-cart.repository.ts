@@ -14,6 +14,7 @@ interface LineRow extends Omit<CartLine, 'store'> {
 import type { CartLookup, CartRepository, SellerOfUser } from '../application/cart.repository.js';
 import { type Cart, type CartItem, MAX_ITEMS, MAX_QUANTITY, type SellableVariant } from '../domain/cart.js';
 import type { CartLine, CartReview } from '../domain/cart-review.js';
+import type { StoreShipping } from '../domain/shipping-quote.js';
 
 const ITEM = { id: true, cartId: true, variantId: true, quantity: true, priceSeenCents: true } as const;
 
@@ -137,6 +138,14 @@ export class PrismaCartRepository implements CartRepository {
       await tx.cart.delete({ where: { id: guest } });
       await tx.cart.update({ where: { id: account }, data: { lastUsedAt: new Date() } });
     });
+  }
+
+  async shippingOf(sellerIds: readonly string[]): Promise<Map<string, StoreShipping>> {
+    const rows = await this.prisma.shippingSettings.findMany({
+      where: { sellerId: { in: [...sellerIds] } },
+      select: { sellerId: true, rates: true, freeShippingThresholdCents: true, handlingDays: true },
+    });
+    return new Map(rows.map(({ sellerId, rates, ...rest }) => [sellerId, { ...rest, rates: rates as StoreShipping['rates'] }]));
   }
 
   async deleteGuestCartsUnusedSince(before: Date): Promise<number> {

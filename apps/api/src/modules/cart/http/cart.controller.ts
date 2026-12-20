@@ -1,11 +1,11 @@
-import { Controller, Delete, Get, HttpCode, Inject, Patch, Post, Req } from '@nestjs/common';
-import { ApiBearerAuth, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Controller, Delete, Get, HttpCode, Inject, Patch, Post, Query, Req } from '@nestjs/common';
+import { ApiBearerAuth, ApiHeader, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 
 import { OptionalAuth, RequiredAuth } from '../../../shared/auth/public.decorator.js';
 import { ApiProblems, ApiZodResponse, SECURITY_SCHEME } from '../../../shared/openapi/openapi.js';
 import { IdParam } from '../../../shared/validation/id-param.pipe.js';
-import { ZodBody } from '../../../shared/validation/zod-validation.js';
+import { ZodBody, ZodValidationPipe } from '../../../shared/validation/zod-validation.js';
 import { STORAGE_GATEWAY, type StorageGateway } from '../../media/application/storage-gateway.port.js';
 import { CurrentUser, type CurrentUserData } from '../../identity/http/current-user.decorator.js';
 import { AddItemUseCase } from '../application/add-item.use-case.js';
@@ -20,6 +20,8 @@ import {
   addCartItemSchema,
   type CartItemRef,
   cartItemRefSchema,
+  type CartQuery,
+  cartQuerySchema,
   type CartView,
   cartViewSchema,
   type ChangeCartItemBody,
@@ -57,10 +59,11 @@ export class CartController {
       'Agrupado por loja, com preço, estoque e situação de agora: priceChanged (uma vez), available e adjusted. ' +
       'Sem carrinho, ou com token desconhecido, o carrinho vazio.',
   })
+  @ApiQuery({ name: 'zipCode', required: false, description: 'CEP de destino (8 dígitos, com ou sem traço): calcula o frete de cada loja.' })
   @ApiZodResponse(200, cartViewSchema)
-  @ApiProblems(401)
-  async get(@CurrentCartOwner() owner: CartOwner): Promise<CartView> {
-    return toCartView(await this.readCart.execute(owner), (path) => this.storage.publicUrl(path));
+  @ApiProblems(400, 401)
+  async get(@CurrentCartOwner() owner: CartOwner, @Query(new ZodValidationPipe(cartQuerySchema)) query: CartQuery): Promise<CartView> {
+    return toCartView(await this.readCart.execute(owner, query.zipCode ?? null), (path) => this.storage.publicUrl(path));
   }
 
   @Post('merge')

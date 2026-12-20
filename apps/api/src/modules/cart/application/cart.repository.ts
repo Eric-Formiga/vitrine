@@ -1,5 +1,6 @@
 import type { Cart, CartItem, SellableVariant } from '../domain/cart.js';
 import type { CartLine, CartReview } from '../domain/cart-review.js';
+import type { StoreShipping } from '../domain/shipping-quote.js';
 
 /** Onde achar o carrinho: pela conta ou pelo hash do token do visitante. */
 export type CartLookup = { userId: string } | { tokenHash: string };
@@ -42,6 +43,8 @@ export interface CartRepository {
    * passa a ser o dela.
    */
   merge(userId: string, guestTokenHash: string, ownSellerId: string | null): Promise<void>;
+  /** A tabela de frete de cada loja que a tem (feature vendedores); a que falta não vem. */
+  shippingOf(sellerIds: readonly string[]): Promise<Map<string, StoreShipping>>;
   /** Apaga os carrinhos de visitante sem uso desde `before` (AC-145); devolve quantos. */
   deleteGuestCartsUnusedSince(before: Date): Promise<number>;
 }

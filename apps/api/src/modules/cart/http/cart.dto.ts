@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { MAX_QUANTITY } from '../domain/cart.js';
 import type { AddItemResult } from '../application/add-item.use-case.js';
 import type { CartItem } from '../domain/cart.js';
-import type { CartReview } from '../domain/cart-review.js';
+import type { CartReading } from '../application/read-cart.use-case.js';
+import { normalizeZip, regionOfZip } from '../../../shared/text/zip-region.js';
 
 // Formatos das rotas do carrinho (feature carrinho). A saída é montada campo a campo.
 
@@ -99,11 +100,28 @@ export type CartView = z.output<typeof cartViewSchema>;
 
 type PublicUrl = (path: string) => string | null;
 
-export function toCartView(review: CartReview, publicUrl: PublicUrl): CartView {
+/** `?zipCode=`: 8 dígitos (com ou sem traço) de uma faixa conhecida; senão 400 (AC-150). */
+export const cartQuerySchema = z.object({
+  zipCode: z
+    .string()
+    .transform((zip, ctx) => {
+      const digits = normalizeZip(zip);
+      const region = digits ? regionOfZip(digits) : null;
+      if (!digits || !region) ctx.addIssue({ code: 'custom', message: 'Informe um CEP válido, com 8 dígitos.' });
+      return digits && region ? { zipCode: digits, region } : z.NEVER;
+    })
+    .optional(),
+});
+
+export type CartQuery = z.output<typeof cartQuerySchema>;
+
+export function toCartView({ review, zipCode, shipping }: CartReading, publicUrl: PublicUrl): CartView {
+  const quotes = review.groups.map((group) => shipping.get(group.store.id) ?? null);
+  const shippingCents = quotes.reduce((sum, quote) => sum + (quote?.status === 'ok' ? quote.priceCents : 0), 0);
   return {
     itemCount: review.itemCount,
-    zipCode: null,
-    groups: review.groups.map((group) => ({
+    zipCode,
+    groups: review.groups.map((group, index) => ({
       store: { slug: group.store.slug, name: group.store.name },
       items: group.items.map((item) => ({
         id: item.itemId,
@@ -122,11 +140,11 @@ export function toCartView(review: CartReview, publicUrl: PublicUrl): CartView {
         priceChanged: item.priceChanged,
       })),
       subtotalCents: group.subtotalCents,
-      shipping: null,
+      shipping: quotes[index] ?? null,
     })),
     subtotalCents: review.subtotalCents,
-    shippingCents: 0,
+    shippingCents,
     discountCents: 0,
-    totalCents: review.subtotalCents,
+    totalCents: review.subtotalCents + shippingCents,
   };
 }

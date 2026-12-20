@@ -1,11 +1,11 @@
 {
   "feature": "busca",
-  "timestamp": "2026-12-20T23:01:55.148Z",
-  "gitRev": "c9912ee",
+  "timestamp": "2026-12-20T23:09:37.564Z",
+  "gitRev": "2856056",
   "command": "node scripts/spec-tests.mjs",
   "reporter": "vitest-json",
   "exitCode": 0,
-  "testsParsed": 416,
+  "testsParsed": 421,
   "results": {
     "AC-120": {
       "status": "pass",
