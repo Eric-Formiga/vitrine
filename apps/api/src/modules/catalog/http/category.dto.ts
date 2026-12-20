@@ -18,7 +18,7 @@ export const sizeChartSchema = z
   .refine(isRectangular, { message: 'Cada linha precisa ter o mesmo número de colunas.', path: ['rows'] })
   .meta({ id: 'SizeChart', description: 'Guia de medidas: cada linha tem o mesmo número de colunas.' });
 
-const sizeTypeSchema = z
+export const sizeTypeSchema = z
   .enum(SIZE_TYPES, { error: 'Use CLOTHING, SHOES ou ONE_SIZE.' })
   .describe('Grade de tamanhos: CLOTHING (PP–XGG), SHOES (33–46) ou ONE_SIZE (U).');
 

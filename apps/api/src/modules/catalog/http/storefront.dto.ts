@@ -3,7 +3,21 @@ import { ApiQuery, type ApiQueryOptions } from '@nestjs/swagger';
 import { z } from 'zod';
 
 import { PRODUCT_CONDITIONS } from '../domain/product.js';
-import { ALL_SIZES, LISTING_SORTS, type ListingItem, type ListingPage, type ListingPosition, PAGE_SIZE } from '../domain/storefront.js';
+import {
+  ALL_SIZES,
+  availabilityOf,
+  isSoldOut,
+  LISTING_SORTS,
+  type ListingItem,
+  type ListingPage,
+  type ListingPosition,
+  PAGE_SIZE,
+  type StorefrontProductDetail,
+  type StoreProfile,
+  type StoreSummary,
+  type VariantStock,
+} from '../domain/storefront.js';
+import { sizeChartSchema, sizeTypeSchema } from './category.dto.js';
 
 // Formatos das rotas públicas do catálogo (feature vitrine). A saída é montada campo a
 // campo: nada do registro do banco vai para o visitante sem passar por aqui.
@@ -140,4 +154,108 @@ export function toProductCard(item: ListingItem, publicUrl: PublicUrl): ProductC
 
 export function toProductCardPage({ items, next }: ListingPage, publicUrl: PublicUrl): ProductCardPage {
   return { data: items.map((item) => toProductCard(item, publicUrl)), nextCursor: next && encodeCursor(next) };
+}
+
+// ── Página do produto ─────────────────────────────────────────────────────────
+
+const availabilityFields = {
+  available: z.boolean(),
+  lowStock: z.int().nullable().describe('1 ou 2 quando são as últimas unidades; nulo senão.'),
+};
+
+export const storefrontProductSchema = z
+  .object({
+    id: z.uuid(),
+    slug: z.string(),
+    title: z.string(),
+    description: z.string().describe('Texto puro, com as quebras de linha.'),
+    condition: z.enum(PRODUCT_CONDITIONS),
+    store: z.object({ slug: z.string(), name: z.string() }),
+    category: z.object({
+      path: z.array(z.object({ name: z.string(), slug: z.string() })).describe('Do departamento à categoria do produto.'),
+      sizeType: sizeTypeSchema,
+      sizeChart: sizeChartSchema.nullable(),
+    }),
+    images: z
+      .array(z.object({ url: z.string().nullable(), alt: z.string(), color: z.string().nullable() }))
+      .describe('Na ordem; a primeira é a capa. Sem cor, vale para todas.'),
+    variants: z
+      .array(
+        z.object({
+          id: z.uuid(),
+          size: z.string(),
+          color: z.string(),
+          colorHex: z.string(),
+          priceCents: z.int(),
+          compareAtCents: z.int().nullable(),
+          ...availabilityFields,
+        }),
+      )
+      .describe('Na ordem dos tamanhos.'),
+    soldOut: z.boolean(),
+  })
+  .meta({ id: 'StorefrontProduct' });
+
+export type StorefrontProductResponse = z.output<typeof storefrontProductSchema>;
+
+export function toStorefrontProduct(product: StorefrontProductDetail, publicUrl: PublicUrl): StorefrontProductResponse {
+  const { path, sizeType, sizeChart } = product.category;
+  return {
+    id: product.id,
+    slug: product.slug,
+    title: product.title,
+    description: product.description,
+    condition: product.condition,
+    store: { slug: product.store.slug, name: product.store.name },
+    category: { path, sizeType, sizeChart },
+    images: product.images.map(({ path: file, alt, color }) => ({ url: publicUrl(file), alt, color })),
+    variants: product.variants.map(({ id, size, color, colorHex, priceCents, compareAtCents, free }) => ({
+      id,
+      size,
+      color,
+      colorHex,
+      priceCents,
+      compareAtCents,
+      ...availabilityOf(free),
+    })),
+    soldOut: isSoldOut(product.variants),
+  };
+}
+
+export const productAvailabilitySchema = z
+  .object({ soldOut: z.boolean(), variants: z.array(z.object({ id: z.uuid(), ...availabilityFields })) })
+  .meta({ id: 'ProductAvailability' });
+
+export type ProductAvailabilityResponse = z.output<typeof productAvailabilitySchema>;
+
+export function toAvailability(stock: readonly VariantStock[]): ProductAvailabilityResponse {
+  return { soldOut: isSoldOut(stock), variants: stock.map(({ id, free }) => ({ id, ...availabilityOf(free) })) };
+}
+
+// ── Lojas ─────────────────────────────────────────────────────────────────────
+
+export const storeProfileSchema = z
+  .object({
+    slug: z.string(),
+    name: z.string(),
+    bio: z.string(),
+    instagram: z.string().nullable(),
+    joinedAt: z.iso.datetime().nullable().describe('Quando a loja foi aprovada.'),
+  })
+  .meta({ id: 'StoreProfile' });
+
+export const storeSummarySchema = z
+  .object({ slug: z.string(), name: z.string(), bio: z.string(), productCount: z.int().describe('Produtos à venda agora.') })
+  .meta({ id: 'StoreSummary' });
+
+export type StoreProfileResponse = z.output<typeof storeProfileSchema>;
+export type StoreSummaryResponse = z.output<typeof storeSummarySchema>;
+
+/** Campo a campo: a loja tem documento, chave Pix e comissão, que nunca saem daqui (AC-107). */
+export function toStoreProfile({ slug, name, bio, instagram, joinedAt }: StoreProfile): StoreProfileResponse {
+  return { slug, name, bio, instagram, joinedAt: joinedAt?.toISOString() ?? null };
+}
+
+export function toStoreSummary({ slug, name, bio, productCount }: StoreSummary): StoreSummaryResponse {
+  return { slug, name, bio, productCount };
 }

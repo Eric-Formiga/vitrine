@@ -189,6 +189,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/products/{id}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Disponibilidade de agora
+         * @description Por variante, sem a quantidade exata. Produto que não está à venda: 404 PRODUCT_NOT_FOUND.
+         */
+        get: operations["ProductsController_availability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/stores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lojas com produtos à venda
+         * @description Só as aprovadas, por nome.
+         */
+        get: operations["StoresController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/stores/{store}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Perfil público da loja
+         * @description Loja que não está aprovada: 404 SELLER_NOT_FOUND.
+         */
+        get: operations["StoresController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/stores/{store}/products/{product}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Página do produto
+         * @description Pelo slug da loja e do produto. Produto que não está à venda: 404 PRODUCT_NOT_FOUND; esgotado: 200.
+         */
+        get: operations["StoresController_product"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/seller/products": {
         parameters: {
             query?: never;
@@ -968,6 +1048,81 @@ export interface components {
             /** @description Nulo na última página. */
             nextCursor: string | null;
         };
+        StorefrontProduct: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            title: string;
+            /** @description Texto puro, com as quebras de linha. */
+            description: string;
+            /** @enum {string} */
+            condition: "NEW" | "USED";
+            store: {
+                slug: string;
+                name: string;
+            };
+            category: {
+                /** @description Do departamento à categoria do produto. */
+                path: {
+                    name: string;
+                    slug: string;
+                }[];
+                /**
+                 * @description Grade de tamanhos: CLOTHING (PP–XGG), SHOES (33–46) ou ONE_SIZE (U).
+                 * @enum {string}
+                 */
+                sizeType: "CLOTHING" | "SHOES" | "ONE_SIZE";
+                sizeChart: components["schemas"]["SizeChart"] | null;
+            };
+            /** @description Na ordem; a primeira é a capa. Sem cor, vale para todas. */
+            images: {
+                url: string | null;
+                alt: string;
+                color: string | null;
+            }[];
+            /** @description Na ordem dos tamanhos. */
+            variants: {
+                /** Format: uuid */
+                id: string;
+                size: string;
+                color: string;
+                colorHex: string;
+                priceCents: number;
+                compareAtCents: number | null;
+                available: boolean;
+                /** @description 1 ou 2 quando são as últimas unidades; nulo senão. */
+                lowStock: number | null;
+            }[];
+            soldOut: boolean;
+        };
+        ProductAvailability: {
+            soldOut: boolean;
+            variants: {
+                /** Format: uuid */
+                id: string;
+                available: boolean;
+                /** @description 1 ou 2 quando são as últimas unidades; nulo senão. */
+                lowStock: number | null;
+            }[];
+        };
+        StoreProfile: {
+            slug: string;
+            name: string;
+            bio: string;
+            instagram: string | null;
+            /**
+             * Format: date-time
+             * @description Quando a loja foi aprovada.
+             */
+            joinedAt: string | null;
+        };
+        StoreSummary: {
+            slug: string;
+            name: string;
+            bio: string;
+            /** @description Produtos à venda agora. */
+            productCount: number;
+        };
         ProductImageInput: {
             /** @description O `path` devolvido por POST /v1/seller/uploads. */
             path: string;
@@ -1563,6 +1718,120 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Não encontrado (inclusive para quem não tem o papel exigido) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ProductsController_availability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductAvailability"];
+                };
+            };
+            /** @description Não encontrado (inclusive para quem não tem o papel exigido) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    StoresController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreSummary"][];
+                };
+            };
+        };
+    };
+    StoresController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                store: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreProfile"];
+                };
+            };
+            /** @description Não encontrado (inclusive para quem não tem o papel exigido) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    StoresController_product: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                store: string;
+                product: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorefrontProduct"];
                 };
             };
             /** @description Não encontrado (inclusive para quem não tem o papel exigido) */

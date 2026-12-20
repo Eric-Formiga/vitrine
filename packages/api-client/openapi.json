@@ -684,6 +684,166 @@
         ]
       }
     },
+    "/v1/products/{id}/availability": {
+      "get": {
+        "description": "Por variante, sem a quantidade exata. Produto que não está à venda: 404 PRODUCT_NOT_FOUND.",
+        "operationId": "ProductsController_availability",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductAvailability"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado (inclusive para quem não tem o papel exigido)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Disponibilidade de agora",
+        "tags": [
+          "catálogo"
+        ]
+      }
+    },
+    "/v1/stores": {
+      "get": {
+        "description": "Só as aprovadas, por nome.",
+        "operationId": "StoresController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StoreSummary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lojas com produtos à venda",
+        "tags": [
+          "catálogo"
+        ]
+      }
+    },
+    "/v1/stores/{store}": {
+      "get": {
+        "description": "Loja que não está aprovada: 404 SELLER_NOT_FOUND.",
+        "operationId": "StoresController_get",
+        "parameters": [
+          {
+            "name": "store",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreProfile"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado (inclusive para quem não tem o papel exigido)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Perfil público da loja",
+        "tags": [
+          "catálogo"
+        ]
+      }
+    },
+    "/v1/stores/{store}/products/{product}": {
+      "get": {
+        "description": "Pelo slug da loja e do produto. Produto que não está à venda: 404 PRODUCT_NOT_FOUND; esgotado: 200.",
+        "operationId": "StoresController_product",
+        "parameters": [
+          {
+            "name": "store",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "product",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontProduct"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado (inclusive para quem não tem o papel exigido)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Página do produto",
+        "tags": [
+          "catálogo"
+        ]
+      }
+    },
     "/v1/seller/products": {
       "post": {
         "description": "O slug vem do título, único na loja. Responde com o ETag.",
@@ -4237,6 +4397,296 @@
         "required": [
           "data",
           "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "StorefrontProduct": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "description": "Texto puro, com as quebras de linha."
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "NEW",
+              "USED"
+            ]
+          },
+          "store": {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "slug",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "category": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "slug": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "slug"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Do departamento à categoria do produto."
+              },
+              "sizeType": {
+                "type": "string",
+                "enum": [
+                  "CLOTHING",
+                  "SHOES",
+                  "ONE_SIZE"
+                ],
+                "description": "Grade de tamanhos: CLOTHING (PP–XGG), SHOES (33–46) ou ONE_SIZE (U)."
+              },
+              "sizeChart": {
+                "nullable": true,
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SizeChart"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "path",
+              "sizeType",
+              "sizeChart"
+            ],
+            "additionalProperties": false
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "url": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "alt": {
+                  "type": "string"
+                },
+                "color": {
+                  "nullable": true,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "url",
+                "alt",
+                "color"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Na ordem; a primeira é a capa. Sem cor, vale para todas."
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "size": {
+                  "type": "string"
+                },
+                "color": {
+                  "type": "string"
+                },
+                "colorHex": {
+                  "type": "string"
+                },
+                "priceCents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "compareAtCents": {
+                  "nullable": true,
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "available": {
+                  "type": "boolean"
+                },
+                "lowStock": {
+                  "nullable": true,
+                  "description": "1 ou 2 quando são as últimas unidades; nulo senão.",
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "id",
+                "size",
+                "color",
+                "colorHex",
+                "priceCents",
+                "compareAtCents",
+                "available",
+                "lowStock"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Na ordem dos tamanhos."
+          },
+          "soldOut": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "description",
+          "condition",
+          "store",
+          "category",
+          "images",
+          "variants",
+          "soldOut"
+        ],
+        "additionalProperties": false
+      },
+      "ProductAvailability": {
+        "type": "object",
+        "properties": {
+          "soldOut": {
+            "type": "boolean"
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "available": {
+                  "type": "boolean"
+                },
+                "lowStock": {
+                  "nullable": true,
+                  "description": "1 ou 2 quando são as últimas unidades; nulo senão.",
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "id",
+                "available",
+                "lowStock"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "soldOut",
+          "variants"
+        ],
+        "additionalProperties": false
+      },
+      "StoreProfile": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "bio": {
+            "type": "string"
+          },
+          "instagram": {
+            "nullable": true,
+            "type": "string"
+          },
+          "joinedAt": {
+            "nullable": true,
+            "description": "Quando a loja foi aprovada.",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "bio",
+          "instagram",
+          "joinedAt"
+        ],
+        "additionalProperties": false
+      },
+      "StoreSummary": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "bio": {
+            "type": "string"
+          },
+          "productCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Produtos à venda agora."
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "bio",
+          "productCount"
         ],
         "additionalProperties": false
       },

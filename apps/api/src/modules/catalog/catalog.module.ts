@@ -7,8 +7,11 @@ import { ArchiveProductUseCase } from './application/archive-product.use-case.js
 import { CATEGORY_REPOSITORY } from './application/category.repository.js';
 import { CreateCategoryUseCase } from './application/create-category.use-case.js';
 import { CreateProductUseCase } from './application/create-product.use-case.js';
+import { GetAvailabilityUseCase } from './application/get-availability.use-case.js';
 import { GetCategoryTreeUseCase } from './application/get-category-tree.use-case.js';
+import { GetStorefrontProductUseCase } from './application/get-storefront-product.use-case.js';
 import { ListMyProductsUseCase } from './application/list-my-products.use-case.js';
+import { ListStoresUseCase } from './application/list-stores.use-case.js';
 import { ListStorefrontUseCase } from './application/list-storefront.use-case.js';
 import { ModerateProductUseCase } from './application/moderate-product.use-case.js';
 import { PRODUCT_REPOSITORY } from './application/product.repository.js';
@@ -28,6 +31,7 @@ import { ProductsController } from './http/products.controller.js';
 import { SellerProductImagesController } from './http/seller-product-images.controller.js';
 import { SellerProductsController } from './http/seller-products.controller.js';
 import { SellerVariantsController } from './http/seller-variants.controller.js';
+import { StoresController } from './http/stores.controller.js';
 import { PrismaCategoryRepository } from './infra/prisma-category.repository.js';
 import { PrismaProductRepository } from './infra/prisma-product.repository.js';
 import { PrismaProductImageRepository } from './infra/prisma-product-image.repository.js';
@@ -43,6 +47,7 @@ import { PrismaVariantRepository } from './infra/prisma-variant.repository.js';
     CategoriesController,
     AdminCategoriesController,
     ProductsController,
+    StoresController,
     SellerProductsController,
     SellerVariantsController,
     SellerProductImagesController,
@@ -66,6 +71,9 @@ import { PrismaVariantRepository } from './infra/prisma-variant.repository.js';
     PublishProductUseCase,
     ModerateProductUseCase,
     ListStorefrontUseCase,
+    GetStorefrontProductUseCase,
+    GetAvailabilityUseCase,
+    ListStoresUseCase,
     { provide: PRODUCT_IMAGE_REPOSITORY, useClass: PrismaProductImageRepository },
     { provide: CATEGORY_REPOSITORY, useClass: PrismaCategoryRepository },
     { provide: PRODUCT_REPOSITORY, useClass: PrismaProductRepository },
