@@ -66,8 +66,8 @@ export const TEXT_MAX = 100;
 
 // O Postgres recusa o caractere nulo num texto (erro 22021, que viraria 500): caracteres de
 // controle no que o visitante digita são 400, como qualquer entrada inválida.
-const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
-const noControl = <T extends z.ZodString>(schema: T) => schema.refine((value) => !CONTROL_CHARS.test(value), 'Caractere inválido.');
+const isControl = (char: string) => char.charCodeAt(0) < 0x20 || char.charCodeAt(0) === 0x7f;
+const noControl = <T extends z.ZodString>(schema: T) => schema.refine((value) => ![...value].some(isControl), 'Caractere inválido.');
 
 export const listingQuerySchema = z
   .object({
