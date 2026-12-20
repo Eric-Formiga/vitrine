@@ -42,6 +42,11 @@ const envSchema = z.object({
   // Limite de pedidos por IP, por minuto, em toda a API (RNF-7). Ficam de fora o /health e os
   // webhooks do Clerk e do Asaas. Passou disso: 429 RATE_LIMITED com Retry-After.
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).max(1_000_000).default(100),
+  // Segredo combinado com o site (o mesmo SITE_API_KEY dele), 32 caracteres ou mais. Com ele, o
+  // servidor do site repassa o IP de cada visitante (x-site-key e x-visitor-ip) e o limite de
+  // pedidos conta cada visitante à parte; sem ele, o site inteiro dividiria o mesmo limite.
+  // Opcional: sem a variável, o cabeçalho x-visitor-ip é sempre ignorado.
+  SITE_API_KEY: z.string().min(32).max(255).optional(),
   // Quantos proxies de confiança há entre a internet e a API (Railway: 1). Com 0, o cabeçalho
   // X-Forwarded-For é ignorado e o IP é o de quem abriu a conexão; atrás de um proxy isso faria
   // todo mundo parecer o mesmo IP. Com n, o IP vem do X-Forwarded-For, contando n proxies a partir do último.
