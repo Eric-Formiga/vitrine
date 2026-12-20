@@ -56,6 +56,19 @@ export class SupabaseStorageGateway implements StorageGateway {
     return { uploadUrl, expiresAt: tokenExpiry(uploadUrl) };
   }
 
+  async put(path: string, body: Uint8Array, contentType: string): Promise<void> {
+    const key = this.secretKey();
+    // `x-upsert`: rodar o seed de novo sobre um arquivo que já está lá não dá erro.
+    const response = await this.fetchImpl(`${this.storageUrl()}/object/${this.objectKey(path)}`, {
+      method: 'POST',
+      headers: { ...this.authHeaders(key), 'content-type': contentType, 'x-upsert': 'true' },
+      body: new Blob([body], { type: contentType }),
+      signal: AbortSignal.timeout(this.timeoutMs),
+    });
+    if (response.ok) return;
+    throw new StorageProviderError(response.status, `POST /object/${path}: ${await response.text()}`);
+  }
+
   async stat(path: string): Promise<StoredFile | null> {
     const { status, body } = await this.call<ObjectInfo>('GET', `/object/info/${this.objectKey(path)}`, { allowNotFound: true });
     if (status === 404) return null;
@@ -81,6 +94,17 @@ export class SupabaseStorageGateway implements StorageGateway {
     return `${this.options.url.replace(/\/$/, '')}/storage/v1`;
   }
 
+  /** A secret key; sem ela (ou sem a URL do projeto), nada que fale com o Storage funciona. */
+  private secretKey(): string {
+    const key = this.options.secretKey;
+    if (!key || !this.options.url) throw new StorageNotConfiguredError();
+    return key;
+  }
+
+  private authHeaders(key: string): Record<string, string> {
+    return { apikey: key, authorization: `Bearer ${key}`, 'user-agent': 'vitrine-api' };
+  }
+
   private objectKey(path: string): string {
     return [this.options.bucket, ...path.split('/')].map(encodeURIComponent).join('/');
   }
@@ -90,15 +114,10 @@ export class SupabaseStorageGateway implements StorageGateway {
     path: string,
     { body, allowNotFound = false }: { body?: unknown; allowNotFound?: boolean } = {},
   ): Promise<{ status: number; body: T }> {
-    const key = this.options.secretKey;
-    if (!key || !this.options.url) throw new StorageNotConfiguredError();
-
     const response = await this.fetchImpl(`${this.storageUrl()}${path}`, {
       method,
       headers: {
-        apikey: key,
-        authorization: `Bearer ${key}`,
-        'user-agent': 'vitrine-api',
+        ...this.authHeaders(this.secretKey()),
         ...(body === undefined ? {} : { 'content-type': 'application/json' }),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),

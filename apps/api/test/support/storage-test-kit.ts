@@ -12,6 +12,10 @@ export class FakeStorage implements StorageGateway {
   readonly removeCalls: string[][] = [];
   /** Liga para simular o Storage fora do ar na remoção. */
   failRemove = false;
+  /** Caminhos enviados pelo servidor (`put`), em ordem: o seed da demonstração. */
+  readonly puts: string[] = [];
+  /** Quantos envios do servidor ainda dão certo; o seguinte falha (nulo = todos dão certo). */
+  putsBeforeFailure: number | null = null;
 
   async createSignedUpload(path: string): Promise<SignedUpload> {
     this.signed.push(path);
@@ -21,6 +25,14 @@ export class FakeStorage implements StorageGateway {
   /** O navegador enviando o arquivo pela URL assinada. */
   upload(path: string, file: Partial<StoredFile> = {}): void {
     this.files.set(path, { contentType: 'image/webp', sizeBytes: 120_000, ...file });
+  }
+
+  async put(path: string, body: Uint8Array, contentType: string): Promise<void> {
+    if (this.putsBeforeFailure !== null && this.puts.length >= this.putsBeforeFailure) {
+      throw new Error('Storage fora do ar no envio (simulado).');
+    }
+    this.puts.push(path);
+    this.files.set(path, { contentType, sizeBytes: body.byteLength });
   }
 
   async stat(path: string): Promise<StoredFile | null> {
@@ -46,5 +58,7 @@ export class FakeStorage implements StorageGateway {
     this.removed.length = 0;
     this.removeCalls.length = 0;
     this.failRemove = false;
+    this.puts.length = 0;
+    this.putsBeforeFailure = null;
   }
 }
