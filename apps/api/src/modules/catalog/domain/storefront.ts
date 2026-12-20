@@ -25,7 +25,10 @@ export interface ListingFilters {
   text?: string;
   /** A categoria pedida e as descendentes ativas. */
   categoryIds?: readonly string[];
-  sellerSlug?: string;
+  /** Slugs das lojas; qualquer uma delas (ASM-044). */
+  sellerSlugs: readonly string[];
+  /** Famílias da paleta base (AC-127); valem para a mesma variante. */
+  colors: readonly string[];
   condition?: ProductCondition;
   sizes: readonly string[];
   priceMinCents?: number;
@@ -67,6 +70,30 @@ export interface ListingItem {
 export interface ListingPage {
   items: ListingItem[];
   next: ListingPosition | null;
+  /** Só na primeira página, quando pedidas (AC-129). */
+  facets?: ListingFacets;
+}
+
+/** Cada opção com quantos produtos a listagem teria ao marcá-la (AC-128). */
+export interface FacetOption {
+  value: string;
+  label: string;
+  count: number;
+}
+
+export interface ListingFacets {
+  size: FacetOption[];
+  color: FacetOption[];
+  seller: FacetOption[];
+  condition: FacetOption[];
+}
+
+export type FacetDimension = keyof ListingFacets;
+
+/** Acrescenta, com zero, as opções marcadas que a contagem não trouxe (AC-128). */
+export function withSelected(options: readonly FacetOption[], selected: readonly string[], label: (value: string) => string): FacetOption[] {
+  const missing = selected.filter((value) => !options.some((option) => option.value === value));
+  return [...options, ...missing.map((value) => ({ value, label: label(value), count: 0 }))];
 }
 
 const KEY_OF: Record<ListingSort, (item: ListingItem) => string | number> = {

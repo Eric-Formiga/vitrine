@@ -2,10 +2,12 @@ import { applyDecorators } from '@nestjs/common';
 import { ApiQuery, type ApiQueryOptions } from '@nestjs/swagger';
 import { z } from 'zod';
 
+import { COLOR_FAMILIES, COLOR_FAMILY_VALUES } from '../domain/color-family.js';
 import { PRODUCT_CONDITIONS } from '../domain/product.js';
 import {
   ALL_SIZES,
   availabilityOf,
+  type ListingFacets,
   isSoldOut,
   LISTING_SORTS,
   type ListingItem,
@@ -59,6 +61,10 @@ const cents = z
   .transform(Number)
   .pipe(z.number().min(0, 'O preço não pode ser negativo.').max(MAX_INT, 'Preço alto demais.'))
   .optional();
+/** Lista separada por vírgula, sem repetidos e sem vazios. */
+const commaList = (normalize: (item: string) => string) =>
+  z.string().transform((list) => [...new Set(list.split(',').map((item) => normalize(item.trim())).filter(Boolean))]);
+
 const flag = z.enum(['true', 'false'], { error: 'Use true ou false.' }).default('false').transform((value) => value === 'true');
 
 /** Até 100 caracteres; só espaços conta como sem termo (AC-124). */
@@ -77,7 +83,14 @@ export const listingQuerySchema = z
       .transform((text) => text || undefined)
       .optional(),
     category: noControl(z.string().min(1).max(80)).optional(),
-    seller: noControl(z.string().min(1).max(80)).optional(),
+    seller: noControl(z.string().min(1).max(400))
+      .pipe(commaList((slug) => slug.toLowerCase()))
+      .refine((slugs) => slugs.length <= 20, 'No máximo 20 lojas.')
+      .default([]),
+    color: commaList((color) => color.toLowerCase())
+      .refine((colors) => colors.every((color) => COLOR_FAMILY_VALUES.includes(color as never)), `Use ${COLOR_FAMILY_VALUES.join(', ')}.`)
+      .default([]),
+    facets: flag,
     size: z
       .string()
       .transform((list) => [...new Set(list.split(',').map((size) => size.trim().toUpperCase()).filter(Boolean))])
@@ -125,7 +138,9 @@ export type ListingQueryParams = z.output<typeof listingQuerySchema>;
 const LISTING_QUERY: ApiQueryOptions[] = [
   { name: 'q', description: `Busca por texto, até ${TEXT_MAX} caracteres: título, categoria, loja e descrição; tolera acentos e erros de digitação.` },
   { name: 'category', description: 'Slug da categoria; inclui as subcategorias.' },
-  { name: 'seller', description: 'Slug da loja.' },
+  { name: 'seller', description: 'Slugs das lojas, separados por vírgula (qualquer uma delas).' },
+  { name: 'color', description: `Famílias da paleta base, separadas por vírgula: ${COLOR_FAMILY_VALUES.join(', ')}.` },
+  { name: 'facets', type: 'boolean', description: 'Inclui as contagens de cada opção dos filtros; só na primeira página (sem cursor).' },
   { name: 'size', description: 'Tamanhos separados por vírgula, ex.: P,M (qualquer um deles).' },
   { name: 'priceMin', type: 'integer', description: 'Em centavos.' },
   { name: 'priceMax', type: 'integer', description: 'Em centavos.' },
@@ -156,10 +171,22 @@ export const productCardSchema = z
   })
   .meta({ id: 'ProductCard' });
 
+const facetOptionSchema = z.object({ value: z.string(), label: z.string(), count: z.int() });
+
+export const listingFacetsSchema = z
+  .object({
+    size: z.array(facetOptionSchema),
+    color: z.array(facetOptionSchema.extend({ hex: z.string().describe('Amostra da cor da paleta.') })),
+    seller: z.array(facetOptionSchema),
+    condition: z.array(facetOptionSchema),
+  })
+  .meta({ id: 'ListingFacets', description: 'Quantos produtos a listagem teria ao marcar cada opção, considerando os outros filtros.' });
+
 export const productCardPageSchema = z
   .object({
     data: z.array(productCardSchema),
     nextCursor: z.string().nullable().describe('Nulo na última página.'),
+    facets: listingFacetsSchema.nullable().describe('Só com facets=true e sem cursor; nulo nos outros casos.'),
   })
   .meta({ id: 'ProductCardPage' });
 
@@ -182,8 +209,17 @@ export function toProductCard(item: ListingItem, publicUrl: PublicUrl): ProductC
   };
 }
 
-export function toProductCardPage({ items, next }: ListingPage, publicUrl: PublicUrl): ProductCardPage {
-  return { data: items.map((item) => toProductCard(item, publicUrl)), nextCursor: next && encodeCursor(next) };
+export function toProductCardPage({ items, next, facets }: ListingPage, publicUrl: PublicUrl): ProductCardPage {
+  return {
+    data: items.map((item) => toProductCard(item, publicUrl)),
+    nextCursor: next && encodeCursor(next),
+    facets: facets ? toFacets(facets) : null,
+  };
+}
+
+function toFacets(facets: ListingFacets): NonNullable<ProductCardPage['facets']> {
+  const hexOf = (value: string) => COLOR_FAMILIES.find((family) => family.value === value)?.hex ?? '#000000';
+  return { ...facets, color: facets.color.map((option) => ({ ...option, hex: hexOf(option.value) })) };
 }
 
 // ── Página do produto ─────────────────────────────────────────────────────────

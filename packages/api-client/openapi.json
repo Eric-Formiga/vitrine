@@ -564,8 +564,24 @@
             "name": "seller",
             "required": false,
             "in": "query",
-            "description": "Slug da loja.",
+            "description": "Slugs das lojas, separados por vírgula (qualquer uma delas).",
             "schema": {}
+          },
+          {
+            "name": "color",
+            "required": false,
+            "in": "query",
+            "description": "Famílias da paleta base, separadas por vírgula: preto, branco, cinza, bege, marrom, vermelho, rosa, laranja, amarelo, verde, azul, roxo.",
+            "schema": {}
+          },
+          {
+            "name": "facets",
+            "required": false,
+            "in": "query",
+            "description": "Inclui as contagens de cada opção dos filtros; só na primeira página (sem cursor).",
+            "schema": {
+              "type": "boolean"
+            }
           },
           {
             "name": "size",
@@ -4387,6 +4403,124 @@
         ],
         "additionalProperties": false
       },
+      "ListingFacets": {
+        "type": "object",
+        "properties": {
+          "size": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "value",
+                "label",
+                "count"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "color": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "hex": {
+                  "type": "string",
+                  "description": "Amostra da cor da paleta."
+                }
+              },
+              "required": [
+                "value",
+                "label",
+                "count",
+                "hex"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "seller": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "value",
+                "label",
+                "count"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "condition": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "value",
+                "label",
+                "count"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "size",
+          "color",
+          "seller",
+          "condition"
+        ],
+        "additionalProperties": false,
+        "description": "Quantos produtos a listagem teria ao marcar cada opção, considerando os outros filtros."
+      },
       "ProductCardPage": {
         "type": "object",
         "properties": {
@@ -4400,11 +4534,21 @@
             "nullable": true,
             "description": "Nulo na última página.",
             "type": "string"
+          },
+          "facets": {
+            "nullable": true,
+            "description": "Só com facets=true e sem cursor; nulo nos outros casos.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ListingFacets"
+              }
+            ]
           }
         },
         "required": [
           "data",
-          "nextCursor"
+          "nextCursor",
+          "facets"
         ],
         "additionalProperties": false
       },

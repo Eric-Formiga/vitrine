@@ -1043,10 +1043,37 @@ export interface components {
             compareAtCents: number | null;
             soldOut: boolean;
         };
+        /** @description Quantos produtos a listagem teria ao marcar cada opção, considerando os outros filtros. */
+        ListingFacets: {
+            size: {
+                value: string;
+                label: string;
+                count: number;
+            }[];
+            color: {
+                value: string;
+                label: string;
+                count: number;
+                /** @description Amostra da cor da paleta. */
+                hex: string;
+            }[];
+            seller: {
+                value: string;
+                label: string;
+                count: number;
+            }[];
+            condition: {
+                value: string;
+                label: string;
+                count: number;
+            }[];
+        };
         ProductCardPage: {
             data: components["schemas"]["ProductCard"][];
             /** @description Nulo na última página. */
             nextCursor: string | null;
+            /** @description Só com facets=true e sem cursor; nulo nos outros casos. */
+            facets: components["schemas"]["ListingFacets"] | null;
         };
         StorefrontProduct: {
             /** Format: uuid */
@@ -1678,8 +1705,12 @@ export interface operations {
                 q?: unknown;
                 /** @description Slug da categoria; inclui as subcategorias. */
                 category?: unknown;
-                /** @description Slug da loja. */
+                /** @description Slugs das lojas, separados por vírgula (qualquer uma delas). */
                 seller?: unknown;
+                /** @description Famílias da paleta base, separadas por vírgula: preto, branco, cinza, bege, marrom, vermelho, rosa, laranja, amarelo, verde, azul, roxo. */
+                color?: unknown;
+                /** @description Inclui as contagens de cada opção dos filtros; só na primeira página (sem cursor). */
+                facets?: boolean;
                 /** @description Tamanhos separados por vírgula, ex.: P,M (qualquer um deles). */
                 size?: unknown;
                 /** @description Em centavos. */
