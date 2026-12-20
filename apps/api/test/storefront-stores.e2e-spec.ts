@@ -15,6 +15,7 @@ describe('US-035 e US-036 — As lojas para o visitante (API)', () => {
     t = await startTestApp();
     vestidos = await createCategory(t.prisma, 'vestidos');
     ana = await createStore(t, 'Ana', vestidos);
+    await t.prisma.seller.update({ where: { id: ana.sellerId }, data: { instagram: 'lojadaana' } });
     await createStore(t, 'Bruno', vestidos);
     carla = await createStore(t, 'Carla', vestidos, 'SUSPENDED');
     await createStore(t, 'Dani', vestidos, 'PENDING');
@@ -39,7 +40,7 @@ describe('US-035 e US-036 — As lojas para o visitante (API)', () => {
       slug: 'loja-ana',
       name: 'Loja Ana',
       bio: 'Loja de teste da Vitrine.',
-      instagram: null,
+      instagram: 'lojadaana',
       joinedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
     });
     for (const slug of ['loja-dani', 'loja-edu', 'loja-carla', 'nao-existe']) {

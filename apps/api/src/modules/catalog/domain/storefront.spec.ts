@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { type ListingItem, pageOf, positionOf } from './storefront.js';
+import { availabilityOf, type ListingItem, pageOf, positionOf } from './storefront.js';
 
 const item = (n: number): ListingItem => ({
   id: `id-${n}`,
@@ -30,5 +30,18 @@ describe('página da listagem', () => {
   it('AC-093: a posição guarda a data nos mais novos, o preço nas outras e se está esgotado @spec:AC-093', () => {
     expect(positionOf(item(3), 'newest')).toEqual({ sort: 'newest', soldOut: true, key: '2026-01-03T00:00:00.000Z', id: 'id-3' });
     expect(positionOf(item(3), 'price_desc').key).toBe(300);
+  });
+});
+
+describe('disponibilidade de uma variante', () => {
+  it('AC-101: só 1 ou 2 livres viram "últimas", e nunca a quantidade exata @spec:AC-101', () => {
+    expect([-1, 0, 1, 2, 3, 40].map(availabilityOf)).toEqual([
+      { available: false, lowStock: null },
+      { available: false, lowStock: null },
+      { available: true, lowStock: 1 },
+      { available: true, lowStock: 2 },
+      { available: true, lowStock: null },
+      { available: true, lowStock: null },
+    ]);
   });
 });
