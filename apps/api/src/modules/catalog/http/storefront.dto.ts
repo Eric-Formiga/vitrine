@@ -17,6 +17,7 @@ import {
   type StoreSummary,
   type VariantStock,
 } from '../domain/storefront.js';
+import { textHashOf } from '../application/list-storefront.use-case.js';
 import { sizeChartSchema, sizeTypeSchema } from './category.dto.js';
 
 // Formatos das rotas públicas do catálogo (feature vitrine). A saída é montada campo a
@@ -31,6 +32,7 @@ const MAX_INT = 2_147_483_647;
 const positionFields = { soldOut: z.boolean(), id: z.uuid() };
 const priceKey = z.int().min(0).max(MAX_INT);
 const positionSchema = z.discriminatedUnion('sort', [
+  z.object({ sort: z.literal('relevance'), key: z.number().finite(), textHash: z.string().max(40), ...positionFields }),
   z.object({ sort: z.literal('newest'), key: z.iso.datetime(), ...positionFields }),
   z.object({ sort: z.literal('price_asc'), key: priceKey, ...positionFields }),
   z.object({ sort: z.literal('price_desc'), key: priceKey, ...positionFields }),
@@ -59,8 +61,17 @@ const cents = z
   .optional();
 const flag = z.enum(['true', 'false'], { error: 'Use true ou false.' }).default('false').transform((value) => value === 'true');
 
+/** Até 100 caracteres; só espaços conta como sem termo (AC-124). */
+export const TEXT_MAX = 100;
+
 export const listingQuerySchema = z
   .object({
+    q: z
+      .string()
+      .trim()
+      .max(TEXT_MAX, `Use no máximo ${TEXT_MAX} caracteres.`)
+      .transform((text) => text || undefined)
+      .optional(),
     category: z.string().min(1).max(80).optional(),
     seller: z.string().min(1).max(80).optional(),
     size: z
@@ -73,7 +84,7 @@ export const listingQuerySchema = z
     condition: z.enum(PRODUCT_CONDITIONS, { error: 'Use NEW (novo) ou USED (usado).' }).optional(),
     promo: flag,
     includeSoldOut: flag,
-    sort: z.enum(LISTING_SORTS, { error: `Use ${LISTING_SORTS.join(', ')}.` }).default('newest'),
+    sort: z.enum(LISTING_SORTS, { error: `Use ${LISTING_SORTS.join(', ')}.` }).optional(),
     limit: z.coerce.number().int().min(1).max(PAGE_SIZE).default(PAGE_SIZE),
     cursor: z
       .string()
@@ -89,11 +100,26 @@ export const listingQuerySchema = z
     path: ['priceMin'],
     message: 'O preço mínimo não pode ser maior que o máximo.',
   })
-  .refine(({ cursor, sort }) => !cursor || cursor.sort === sort, { path: ['cursor'], message: INVALID_CURSOR });
+  // Com termo, a ordem padrão é a relevância; sem termo, os mais novos (AC-123).
+  .transform(({ sort, ...query }) => ({ ...query, sort: sort ?? (query.q ? 'relevance' : 'newest') }) as const)
+  .refine(({ q, sort }) => sort !== 'relevance' || q !== undefined, {
+    path: ['sort'],
+    message: 'A relevância só existe com um termo de busca (q).',
+  })
+  .refine(({ cursor, sort, q }) => !cursor || (cursor.sort === sort && sameText(cursor, q)), {
+    path: ['cursor'],
+    message: INVALID_CURSOR,
+  });
+
+/** O cursor de relevância só vale para o mesmo termo (AC-125). */
+function sameText(cursor: ListingPosition, q: string | undefined): boolean {
+  return cursor.sort !== 'relevance' || (q !== undefined && cursor.textHash === textHashOf(q));
+}
 
 export type ListingQueryParams = z.output<typeof listingQuerySchema>;
 
 const LISTING_QUERY: ApiQueryOptions[] = [
+  { name: 'q', description: `Busca por texto, até ${TEXT_MAX} caracteres: título, categoria, loja e descrição; tolera acentos e erros de digitação.` },
   { name: 'category', description: 'Slug da categoria; inclui as subcategorias.' },
   { name: 'seller', description: 'Slug da loja.' },
   { name: 'size', description: 'Tamanhos separados por vírgula, ex.: P,M (qualquer um deles).' },
@@ -102,7 +128,7 @@ const LISTING_QUERY: ApiQueryOptions[] = [
   { name: 'condition', enum: PRODUCT_CONDITIONS },
   { name: 'promo', type: 'boolean', description: 'Só com preço "de".' },
   { name: 'includeSoldOut', type: 'boolean', description: 'Inclui os esgotados, no fim da lista.' },
-  { name: 'sort', enum: LISTING_SORTS, description: 'Padrão: newest.' },
+  { name: 'sort', enum: LISTING_SORTS, description: 'Padrão: relevance com q, newest sem q. relevance sem q: 400.' },
   { name: 'limit', type: 'integer', description: `De 1 a ${PAGE_SIZE} (padrão ${PAGE_SIZE}).` },
   { name: 'cursor', description: 'O nextCursor da página anterior, com os mesmos filtros e ordenação.' },
 ];

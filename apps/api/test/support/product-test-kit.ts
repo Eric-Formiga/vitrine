@@ -125,8 +125,10 @@ type TestVariant = Parameters<typeof insertVariant>[3];
 export async function insertListedProduct(
   prisma: TestApp['prisma'],
   store: TestStore,
-  { slug, categoryId, variants = [{ size: 'M' }], status = 'ACTIVE', condition = 'NEW', publishedAt = new Date() }: {
+  { slug, categoryId, variants = [{ size: 'M' }], status = 'ACTIVE', condition = 'NEW', publishedAt = new Date(), title = slug, description = '' }: {
     slug: string;
+    title?: string;
+    description?: string;
     categoryId: string;
     variants?: TestVariant[];
     status?: 'DRAFT' | 'ACTIVE' | 'SUSPENDED' | 'ARCHIVED';
@@ -139,8 +141,9 @@ export async function insertListedProduct(
     data: {
       sellerId: store.sellerId,
       categoryId,
-      title: slug,
+      title,
       slug,
+      description,
       condition,
       status,
       publishedAt: status === 'DRAFT' ? null : publishedAt,

@@ -543,9 +543,16 @@
     },
     "/v1/products": {
       "get": {
-        "description": "Produtos ativos de lojas aprovadas. Tamanho, preço e promoção valem para a mesma variante. Esgotados ficam de fora, a não ser com includeSoldOut. Categoria inexistente: 404 CATEGORY_NOT_FOUND.",
+        "description": "Produtos ativos de lojas aprovadas. Tamanho, preço e promoção valem para a mesma variante. Esgotados ficam de fora, a não ser com includeSoldOut. Com q, busca por texto e ordena por relevância. Categoria inexistente: 404 CATEGORY_NOT_FOUND.",
         "operationId": "ProductsController_list",
         "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Busca por texto, até 100 caracteres: título, categoria, loja e descrição; tolera acentos e erros de digitação.",
+            "schema": {}
+          },
           {
             "name": "category",
             "required": false,
@@ -619,12 +626,13 @@
             "name": "sort",
             "required": false,
             "in": "query",
-            "description": "Padrão: newest.",
+            "description": "Padrão: relevance com q, newest sem q. relevance sem q: 400.",
             "schema": {
               "enum": [
                 "newest",
                 "price_asc",
-                "price_desc"
+                "price_desc",
+                "relevance"
               ],
               "type": "string"
             }

@@ -19,7 +19,7 @@
 
 ## T-033 — Busca por texto na API: acentos, pesos, erros de digitação e relevância [pendente]
 - Refs: US-039, AC-120, AC-121, AC-122, AC-123, AC-124, AC-125
-- Arquivos: apps/api/prisma/schema.prisma, apps/api/prisma/migrations, apps/api/src/modules/catalog/domain/storefront.ts, apps/api/src/modules/catalog/domain/storefront.spec.ts, apps/api/src/modules/catalog/application/storefront.repository.ts, apps/api/src/modules/catalog/application/list-storefront.use-case.ts, apps/api/src/modules/catalog/infra/prisma-storefront.repository.ts, apps/api/src/modules/catalog/http/storefront.dto.ts, apps/api/src/modules/catalog/http/products.controller.ts, apps/api/test/storefront-search.e2e-spec.ts, packages/api-client/openapi.json, packages/api-client/src/schema.d.ts, docs/API.md, docs/DATA_MODEL.md, docs/adr/0007-busca-postgres-fts.md
+- Arquivos: apps/api/prisma/schema.prisma, apps/api/prisma/migrations, apps/api/src/modules/catalog/domain/storefront.ts, apps/api/src/modules/catalog/domain/storefront.spec.ts, apps/api/src/modules/catalog/application/storefront.repository.ts, apps/api/src/modules/catalog/application/list-storefront.use-case.ts, apps/api/src/modules/catalog/infra/prisma-storefront.repository.ts, apps/api/src/modules/catalog/http/storefront.dto.ts, apps/api/src/modules/catalog/http/products.controller.ts, apps/api/test/support/product-test-kit.ts, apps/api/test/storefront-search.e2e-spec.ts, packages/api-client/openapi.json, packages/api-client/src/schema.d.ts, docs/API.md, docs/DATA_MODEL.md, docs/adr/0007-busca-postgres-fts.md
 - Notas:
   - **Primeira tarefa.** Migração:
     - extensões `unaccent` e `pg_trgm`;
@@ -28,7 +28,7 @@
     - coluna `products.search_vector` com índice GIN, mantida por gatilhos (ASM-040): `BEFORE INSERT OR UPDATE` no produto, e `AFTER UPDATE OF name` na categoria e `AFTER UPDATE OF store_name` na loja, que tocam os produtos dela;
     - índice de trigramas no título sem acentos, para os erros de digitação.
   - Pesos: título A; categoria e loja B; descrição C. Consulta com `websearch_to_tsquery('pt_unaccent', q)`: aspas e sinais viram texto, sem quebrar (AC-124). O termo é sempre parâmetro, nunca concatenado.
-  - Erros de digitação (AC-122): conta primeiro os que casam de verdade; se forem menos de 5, entram também os de título parecido (`similarity > 0,3`), depois deles.
+  - Erros de digitação (AC-122): conta primeiro os que casam de verdade; se forem menos de 5, entram também os de título parecido (`word_similarity > 0,4`, ASM-042), depois deles.
   - Relevância: nova ordenação `relevance`, padrão quando há termo e recusada sem ele. O cursor leva a nota (número) e o id; ele também guarda um resumo do termo, para recusar o uso com outro termo (AC-125).
   - **Passa pelo revisor:** é a primeira consulta que recebe texto livre do visitante.
 

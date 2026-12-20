@@ -178,6 +178,9 @@ model Product {
   archivedAt       DateTime?        @map("archived_at")
   createdAt        DateTime         @default(now()) @map("created_at")
   updatedAt        DateTime         @updatedAt @map("updated_at")
+  // Texto de busca (título A, categoria e loja B, descrição C), mantido por gatilhos no banco
+  // (migração add_search_vector_to_products, ASM-040). A aplicação só lê.
+  searchVector     Unsupported("tsvector")? @map("search_vector")
 
   seller   Seller           @relation(fields: [sellerId], references: [id], onDelete: Restrict)
   category Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
@@ -188,6 +191,7 @@ model Product {
   @@index([sellerId, status, createdAt(sort: Desc)])
   @@index([status, categoryId, minPriceCents])
   @@index([status, publishedAt(sort: Desc), id(sort: Desc)])
+  @@index([searchVector], type: Gin)
   @@map("products")
 }
 

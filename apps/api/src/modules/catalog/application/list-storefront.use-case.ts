@@ -1,8 +1,18 @@
+import { createHash } from 'node:crypto';
+
 import { Inject, Injectable } from '@nestjs/common';
 
 import { descendantIds } from '../domain/category.js';
 import { CategoryNotFoundError } from '../domain/category-errors.js';
-import { type ListingFilters, type ListingPage, type ListingPosition, type ListingSort, pageOf } from '../domain/storefront.js';
+import {
+  FUZZY_BELOW,
+  type ListingFilters,
+  type ListingPage,
+  type ListingPosition,
+  type ListingSort,
+  normalizeText,
+  pageOf,
+} from '../domain/storefront.js';
 import { CATEGORY_REPOSITORY, type CategoryRepository } from './category.repository.js';
 import { STOREFRONT_REPOSITORY, type StorefrontRepository } from './storefront.repository.js';
 
@@ -24,8 +34,16 @@ export class ListStorefrontUseCase {
 
   async execute({ categorySlug, filters, sort, after, limit }: ListStorefrontInput): Promise<ListingPage> {
     const categoryIds = categorySlug === undefined ? undefined : await this.branchOf(categorySlug);
-    const found = await this.storefront.list({ filters: { ...filters, categoryIds }, sort, after, take: limit + 1 });
-    return pageOf(found, limit, sort);
+    const all = { ...filters, categoryIds };
+    const fuzzy = all.text ? await this.needsFuzzy(all, sort) : false;
+    const found = await this.storefront.list({ filters: all, sort, after, take: limit + 1, fuzzy });
+    return pageOf(found, limit, sort, all.text && textHashOf(all.text));
+  }
+
+  /** Os de título parecido só entram quando os que casam de verdade são poucos (AC-122). */
+  private async needsFuzzy(filters: ListingFilters, sort: ListingSort): Promise<boolean> {
+    const exact = await this.storefront.list({ filters, sort, after: null, take: FUZZY_BELOW });
+    return exact.length < FUZZY_BELOW;
   }
 
   /** A categoria e todas as descendentes ativas (AC-088). */
@@ -35,4 +53,9 @@ export class ListStorefrontUseCase {
     if (!root) throw new CategoryNotFoundError();
     return [root.id, ...descendantIds(active, root.id)];
   }
+}
+
+/** Resumo do termo, guardado no cursor de relevância (AC-125). */
+export function textHashOf(text: string): string {
+  return createHash('sha256').update(normalizeText(text)).digest('base64url').slice(0, 12);
 }
