@@ -2117,6 +2117,13 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "zipCode",
+            "required": false,
+            "in": "query",
+            "description": "CEP de destino (8 dígitos, com ou sem traço): calcula o frete de cada loja.",
+            "schema": {}
           }
         ],
         "responses": {
@@ -2126,6 +2133,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CartView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida (VALIDATION_FAILED, com a lista de campos em errors)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }

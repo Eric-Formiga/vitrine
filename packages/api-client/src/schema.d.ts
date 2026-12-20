@@ -3113,7 +3113,10 @@ export interface operations {
     };
     CartController_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description CEP de destino (8 dígitos, com ou sem traço): calcula o frete de cada loja. */
+                zipCode?: unknown;
+            };
             header?: {
                 /** @description Token do carrinho de visitante (sem login). Com login, vale o carrinho da conta. */
                 "x-cart-token"?: string;
@@ -3130,6 +3133,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CartView"];
+                };
+            };
+            /** @description Entrada inválida (VALIDATION_FAILED, com a lista de campos em errors) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description É preciso entrar (token ausente, inválido ou vencido) */
