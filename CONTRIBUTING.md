@@ -60,6 +60,15 @@ inglês e `snake_case`, no mesmo idioma do schema:
 Migração já aplicada em algum ambiente compartilhado nunca é editada nem
 renomeada: corrija com uma migração nova.
 
+O CI aplica todas as migrações num Postgres limpo e falha se o `schema.prisma`
+divergir delas (`prisma migrate diff --exit-code`). Para rodar a mesma conferência
+na sua máquina: `pnpm --filter @vitrine/api exec prisma migrate diff
+--from-config-datasource --to-schema prisma/schema.prisma --script --exit-code`,
+com o `DATABASE_URL` apontando para um banco só com as migrações aplicadas. Coluna
+gerada pelo banco entra no schema com `@default(dbgenerated("<expressão>"))`, a que
+o Postgres guarda (o Prisma a lê como um `DEFAULT`); índice parcial, `CHECK`, função
+e gatilho ficam só na migração, e o Prisma os ignora.
+
 ## Contrato da API
 
 Mudou uma rota ou um formato da API (DTO Zod)? Gere o contrato de novo e faça
