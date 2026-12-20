@@ -1,11 +1,11 @@
 {
   "feature": "carrinho",
-  "timestamp": "2026-12-20T23:01:51.518Z",
-  "gitRev": "c9912ee",
+  "timestamp": "2026-12-20T23:09:34.141Z",
+  "gitRev": "2856056",
   "command": "node scripts/spec-tests.mjs",
   "reporter": "vitest-json",
   "exitCode": 0,
-  "testsParsed": 416,
+  "testsParsed": 421,
   "results": {
     "AC-139": {
       "status": "pass",
@@ -50,6 +50,21 @@
     "AC-147": {
       "status": "pass",
       "testName": "US-046 — O carrinho do visitante se junta ao da conta AC-147: juntar de novo não duplica nada @spec:AC-147 AC-147: juntar de novo não duplica nada @spec:AC-147",
+      "method": "vitest-json"
+    },
+    "AC-148": {
+      "status": "pass",
+      "testName": "região do frete pelo CEP AC-148: cada CEP cai na região do estado, sem serviço externo @spec:AC-148 AC-148: cada CEP cai na região do estado, sem serviço externo @spec:AC-148",
+      "method": "vitest-json"
+    },
+    "AC-149": {
+      "status": "pass",
+      "testName": "US-047 — O comprador vê o frete de cada loja AC-149: frete por loja no carrinho @spec:AC-149 @spec:US-047 AC-149: frete por loja no carrinho @spec:AC-149 @spec:US-047",
+      "method": "vitest-json"
+    },
+    "AC-150": {
+      "status": "pass",
+      "testName": "US-047 — O comprador vê o frete de cada loja AC-150: CEP inválido @spec:AC-150 AC-150: CEP inválido @spec:AC-150",
       "method": "vitest-json"
     },
     "AC-151": {

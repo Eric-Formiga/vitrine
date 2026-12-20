@@ -48,13 +48,17 @@
     - **Prova por mutação:** 10 defeitos injetados. Dois escaparam na primeira rodada; o da RN-16 na junção com carrinho existente ganhou teste e passou a ser pego. O do limite ao disponível na junção é equivalente: a resposta da junção lê o carrinho, e a leitura já ajusta ao disponível (AC-144). O limite fica como segunda proteção.
   - Limpeza diária pela fila (`cart.clean-guest-carts`, como a limpeza de imagens da T-024): carrinhos de visitante com `last_used_at` de mais de 30 dias.
 
-## T-040 — Frete pelo CEP no carrinho [pendente]
+## T-040 — Frete pelo CEP no carrinho [concluida]
 - Refs: US-047, AC-148, AC-149, AC-150
 - Arquivos: apps/api/src/shared/text/zip-region.ts, apps/api/src/shared/text/zip-region.spec.ts, apps/api/src/modules/cart/domain/shipping-quote.ts, apps/api/src/modules/cart/domain/shipping-quote.spec.ts, apps/api/src/modules/cart/application/read-cart.use-case.ts, apps/api/src/modules/cart/infra/prisma-cart.repository.ts, apps/api/src/modules/cart/http/cart.dto.ts, apps/api/src/modules/cart/http/cart.controller.ts, apps/api/test/cart-shipping.e2e-spec.ts, packages/api-client/openapi.json, packages/api-client/src/schema.d.ts, docs/API.md
 - Notas:
   - **Depende da T-039** (a leitura do carrinho).
   - Faixas de CEP por estado (Correios) no código, e estado → região. Função pura, sem rede.
   - Frete por loja (ASM-048): o valor da região na tabela da loja; grátis quando o subtotal da loja (só os disponíveis) alcança o limite dela; prazo = `handling_days` (ASM-047). Loja sem tabela: frete indisponível, fora do total, com aviso.
+  - Feito assim:
+    - **Faixas de CEP** dos 27 estados (Correios) em `shared/text/zip-region.ts`, com estado → região; `00000` a `00999` não é de nenhum estado e vira 400.
+    - **Frete** em `quoteShipping` (domínio do carrinho); a leitura só cota as lojas com algo disponível no carrinho. O item da loja sem tabela continua no subtotal; só o frete dela fica fora do total, e o checkout vai barrá-la.
+    - **Prova por mutação:** 5 defeitos injetados (região, frete grátis, total, CEP fora da faixa e loja sem nada disponível); os 5 derrubaram o critério certo.
 
 ## T-041 — Endereços na API [concluida]
 - Refs: US-048, AC-151, AC-152
