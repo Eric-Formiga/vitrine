@@ -315,13 +315,13 @@ Como dona da Vitrine, quero um comando que monte lojas e produtos realistas, par
 
 | ID | Suposição | Status | Resolução |
 |---|---|---|---|
-| ASM-033 | O endereço do produto é `/loja/{loja}/{produto}`, porque o slug só é único dentro da loja. A API segue o mesmo desenho (`/stores/{loja}/products/{produto}`), no lugar do `/products/{slug}` previsto no API.md | aberta | |
-| ASM-034 | Um produto numa categoria arquivada continua na página da loja, na home e no próprio endereço, mas some das listagens por categoria (completa a ASM-023) | aberta | |
-| ASM-035 | O visitante nunca vê a quantidade exata em estoque: só "disponível", "última unidade", "últimas 2 unidades" ou "esgotado" | aberta | |
-| ASM-036 | O cartão mostra o menor preço do produto, mesmo quando o filtro de tamanho casou com uma variante mais cara; a página do produto mostra o preço de cada variante | aberta | |
-| ASM-037 | A descrição aparece como texto puro, com as quebras de linha e sem markdown (fecha o que a ASM-025 deixou em aberto) | aberta | |
-| ASM-038 | O aviso ao site sai pela fila logo depois da gravação, e não pelo outbox, que só chega na Fase 2. Se a API cair entre os dois, a validade de 5 minutos da página corrige | aberta | |
-| ASM-039 | As fotos da demonstração não ficam no repositório, que cresceria dezenas de MB. Ele guarda a lista (origem, autor, licença), e o comando baixa, reduz e envia ao Storage. Damos preferência a fotos sem rosto reconhecível | aberta | |
+| ASM-033 | O endereço do produto é `/loja/{loja}/{produto}`, porque o slug só é único dentro da loja. A API segue o mesmo desenho (`/stores/{loja}/products/{produto}`), no lugar do `/products/{slug}` previsto no API.md | confirmada | confirmado pelo dono do produto em 20/12/2026 |
+| ASM-034 | Um produto numa categoria arquivada continua na página da loja, na home e no próprio endereço, mas some das listagens por categoria (completa a ASM-023) | confirmada | confirmado pelo dono do produto em 20/12/2026 |
+| ASM-035 | O visitante nunca vê a quantidade exata em estoque: só "disponível", "última unidade", "últimas 2 unidades" ou "esgotado" | confirmada | confirmado pelo dono do produto em 20/12/2026 |
+| ASM-036 | O cartão mostra o menor preço do produto, mesmo quando o filtro de tamanho casou com uma variante mais cara; a página do produto mostra o preço de cada variante | confirmada | confirmado pelo dono do produto em 20/12/2026 |
+| ASM-037 | A descrição aparece como texto puro, com as quebras de linha e sem markdown (fecha o que a ASM-025 deixou em aberto) | confirmada | confirmado pelo dono do produto em 20/12/2026 |
+| ASM-038 | O aviso ao site sai pela fila logo depois da gravação, e não pelo outbox, que só chega na Fase 2. Se a API cair entre os dois, a validade de 5 minutos da página corrige | confirmada | confirmado pelo dono do produto em 20/12/2026 |
+| ASM-039 | As fotos da demonstração não ficam no repositório, que cresceria dezenas de MB. Ele guarda a lista (origem, autor, licença), e o comando baixa, reduz e envia ao Storage. Damos preferência a fotos sem rosto reconhecível | confirmada | confirmado pelo dono do produto em 20/12/2026 |
 
 ## Perguntas em aberto
 
