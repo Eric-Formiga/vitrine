@@ -77,7 +77,6 @@ const CARAMELO: Color = ['Caramelo', '#B07A45'];
 const MARROM: Color = ['Marrom', '#4E3524'];
 const MARINHO: Color = ['Marinho', '#1F2A44'];
 const AZUL_JEANS: Color = ['Azul-jeans', '#4A6FA5'];
-const AREIA: Color = ['Areia', '#D8C3A0'];
 const NUDE: Color = ['Nude', '#D9B9A0'];
 const NATURAL: Color = ['Natural', '#D8BF8A'];
 const VERMELHO: Color = ['Vermelho', '#B3202A'];
@@ -316,43 +315,43 @@ const PASSO_CERTO: DemoProduct[] = [
 const BRECHO_CICLO: DemoProduct[] = [
   {
     store: 'brecho-ciclo',
-    title: 'Vestido Chemise Estampado',
-    description: 'Usado, em ótimo estado: sem manchas, sem defeitos, só a etiqueta foi removida.\nViscose com botões na frente e cinto de tecido.',
+    title: 'Vestido Preto de Renda',
+    description: 'Usado, em ótimo estado: renda inteira, sem fios puxados, forro de cetim.\nDecote nas costas e barra levemente assimétrica.',
     category: 'vestidos-femininos',
     condition: 'USED',
-    variants: used('M', ['Estampado', '#7A5C3E'], 8900, 360),
+    variants: used('M', PRETO, 9900, 320),
   },
   {
     store: 'brecho-ciclo',
     title: 'Jaqueta Jeans Vintage',
-    description: 'Usada, em bom estado: desbotado natural do uso, sem rasgos.\nJeans grosso dos anos 90, com forro de flanela.',
+    description: 'Usada, em bom estado: desbotado natural do uso, sem rasgos.\nJeans grosso dos anos 90, com gola e forro de pelúcia.',
     category: 'casacos-femininos',
     condition: 'USED',
     variants: used('G', AZUL_JEANS, 14900, 880),
   },
   {
     store: 'brecho-ciclo',
-    title: 'Camisa Xadrez Anos 90',
-    description: 'Usada, em ótimo estado: tecido firme e botões originais.\nAlgodão com manga longa e bolso no peito.',
+    title: 'Camisa Polo Vintage',
+    description: 'Usada, em ótimo estado: piquê firme, gola sem desbotar e botões originais.\nAlgodão de manga curta, no azul-claro dos anos 90.',
     category: 'camisas-masculinas',
     condition: 'USED',
-    variants: [...used('M', ['Verde-xadrez', '#3E6B4A'], 6900, 320), ...used('G', ['Verde-xadrez', '#3E6B4A'], 6900, 340)],
+    variants: [...used('M', ['Azul-claro', '#A9C4E4'], 5900, 260), ...used('G', ['Azul-claro', '#A9C4E4'], 5900, 280)],
   },
   {
     store: 'brecho-ciclo',
-    title: 'Calça Reta de Alfaiataria',
-    description: 'Usada, em ótimo estado: vincos marcados e forro inteiro.\nLã fria com cintura alta, da década passada e sem sinal de uso.',
-    category: 'calcas-femininas',
+    title: 'Calça Jeans Vintage',
+    description: 'Usada, em bom estado: lavagem natural, sem furos e com a bainha original.\nJeans de algodão pesado, com corte reto e cintura alta.',
+    category: 'calcas-masculinas',
     condition: 'USED',
-    variants: [...used('P', PRETO, 7900, 480), ...used('M', PRETO, 7900, 500), ...used('M', ['Cinza', '#8A8A8A'], 7900, 500)],
+    variants: [...used('M', AZUL_JEANS, 7900, 720), ...used('G', AZUL_JEANS, 7900, 760)],
   },
   {
     store: 'brecho-ciclo',
     title: 'Blazer de Tweed Clássico',
-    description: 'Usado, em bom estado: um fio solto na manga, já arrematado.\nTweed com forro de cetim. Já encontrou dona: esgotado.',
+    description: 'Usado, em bom estado: um fio solto na manga, já arrematado.\nTweed preto e branco com acabamento em veludo e forro de cetim. Já encontrou dona: esgotado.',
     category: 'casacos-femininos',
     condition: 'USED',
-    variants: used('M', ['Cinza-mescla', '#9A9A9A'], 11900, 720, 0),
+    variants: used('M', ['Preto e branco', '#3A3A3A'], 11900, 720, 0),
   },
   {
     store: 'brecho-ciclo',
@@ -365,15 +364,15 @@ const BRECHO_CICLO: DemoProduct[] = [
   {
     store: 'brecho-ciclo',
     title: 'Bolsa de Couro Vintage',
-    description: 'Usada, em bom estado: couro com marcas de uso que dão charme, ferragens firmes.\nAlça ajustável e dois compartimentos.',
+    description: 'Usada, em bom estado: couro com marcas de uso que dão charme, ferragens firmes.\nCouro gravado à mão, alça ajustável e dois compartimentos.',
     category: 'bolsas',
     condition: 'USED',
     variants: used('U', CARAMELO, 9900, 650),
   },
   {
     store: 'brecho-ciclo',
-    title: 'Botas Western de Couro',
-    description: 'Usadas, em bom estado: solado refeito, couro hidratado.\nCano curto com bico fino.',
+    title: 'Botas de Couro Marrom',
+    description: 'Usadas, em bom estado: solado refeito, couro hidratado.\nCano curto, com cadarço e solado tratorado.',
     category: 'botas',
     condition: 'USED',
     variants: [...used('38', MARROM, 17900, 1250), ...used('39', MARROM, 17900, 1280)],

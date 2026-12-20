@@ -372,4 +372,57 @@ export const DEMO_PHOTOS: readonly DemoPhoto[] = [
     alt: 'Moletom azul-royal com capuz e pequena estampa no peito, pendurado em uma barra, sobre fundo laranja',
     color: 'Azul-royal',
   }),
+  // Brechó Ciclo
+  pexels({
+    page: 'black-trousers-and-transparent-dress-on-hanger-placed-on-chandelier-6046220',
+    product: 'brecho-ciclo/vestido-preto-de-renda',
+    author: 'Skylar Kang',
+    alt: 'Vestido preto transparente de renda e uma calça preta penduradas em um cabide preso a um lustre, em um cômodo claro',
+    color: 'Preto',
+  }),
+  pexels({
+    page: 'a-denim-jacket-with-a-white-collar-and-a-zipper-27923957',
+    product: 'brecho-ciclo/jaqueta-jeans-vintage',
+    author: 'Daniel Maurício Bertoli',
+    alt: 'Jaqueta jeans azul com gola e forro de pelúcia branca, com botões e bolsos frontais',
+  }),
+  pexels({
+    page: 'assorted-polos-tightly-hanging-in-close-up-shot-7755387',
+    product: 'brecho-ciclo/camisa-polo-vintage',
+    author: 'Chris F',
+    alt: 'Camisas polo de várias cores penduradas bem juntas em cabides de madeira, em uma loja',
+  }),
+  pexels({
+    page: 'jeans-hanging-on-hangers-16390574',
+    product: 'brecho-ciclo/calca-jeans-vintage',
+    author: 'Wolf Art',
+    alt: 'Calças jeans em tons de azul penduradas em cabides de madeira, vistas de perto',
+    color: 'Azul-jeans',
+  }),
+  pexels({
+    page: 'black-and-white-photography-of-a-person-wearing-a-woollen-blazer-21904480',
+    product: 'brecho-ciclo/blazer-de-tweed-classico',
+    author: 'Laura Chouette',
+    alt: 'Detalhe de um blazer de tweed preto e branco de botões duplos, com acabamento em veludo preto, fotografado do pescoço para baixo',
+  }),
+  pexels({
+    page: 'assorted-woolen-vests-and-coats-in-a-closet-41677065',
+    product: 'brecho-ciclo/casaco-de-la-masculino',
+    author: 'Magda Ehlers',
+    alt: 'Coletes e casacos de lã em tons de azul, cinza e marrom pendurados lado a lado em um armário',
+  }),
+  pexels({
+    page: 'leather-bag-with-decorative-embossing-27137636',
+    product: 'brecho-ciclo/bolsa-de-couro-vintage',
+    author: 'Book Hut',
+    alt: 'Bolsa de couro caramelo com desenhos gravados e alça fina, sobre um lençol branco',
+    color: 'Caramelo',
+  }),
+  pexels({
+    page: 'stylish-brown-leather-boots-on-white-shelf-30229954',
+    product: 'brecho-ciclo/botas-de-couro-marrom',
+    author: '丹 师',
+    alt: 'Par de botas de couro marrom com cadarço e solado tratorado, sobre uma prateleira branca, ao lado de um caixote de madeira',
+    color: 'Marrom',
+  }),
 ];

@@ -289,9 +289,10 @@ describe('US-038 — Seed da demonstração (6 lojas e 48 produtos)', () => {
   // Então: cada foto tem o autor, o endereço de origem, a licença e o texto alternativo
   it('AC-119: toda foto da lista real tem autor, origem, licença e texto alternativo @spec:AC-119', () => {
     for (const photo of DEMO_PHOTOS) expect(photoIssues(photo), photo.id).toEqual([]);
-    // Estrutura do catálogo real (lojas, CPFs, produtos): só a lista de fotos falta se ainda estiver incompleta.
     expect(catalogIssues(FAKE_CATALOG)).toEqual([]);
-    expect(catalogIssues(DEMO_CATALOG).filter((issue) => !issue.endsWith('sem nenhuma foto na lista'))).toEqual([]);
+    // O catálogo real inteiro: lojas, CPFs, produtos e uma a quatro fotos conferidas para cada um.
+    expect(catalogIssues(DEMO_CATALOG)).toEqual([]);
+    expect(DEMO_PHOTOS.length).toBeGreaterThanOrEqual(DEMO_PRODUCTS.length);
   });
 
   // E: uma foto sem um desses dados impede o comando de rodar
