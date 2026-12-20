@@ -5,6 +5,7 @@ import type { DestinationStream } from 'pino';
 import type { ClerkGateway } from './modules/identity/application/clerk-gateway.port.js';
 import type { StorageGateway } from './modules/media/application/storage-gateway.port.js';
 import type { PaymentGateway } from './modules/payments/application/payment-gateway.port.js';
+import { AddressesModule } from './modules/addresses/addresses.module.js';
 import { CartModule } from './modules/cart/cart.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
@@ -51,6 +52,7 @@ export class AppModule {
         MediaModule.forRoot({ storageGateway }),
         CatalogModule,
         CartModule,
+        AddressesModule,
         SearchModule,
         PaymentsModule.forRoot({ paymentGateway }),
         SellersModule,
