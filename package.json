@@ -23,7 +23,7 @@
   "devDependencies": {
     "@types/node": "^24.19.2",
     "@vitrine/config": "workspace:*",
-    "eslint": "^10.14.0",
+    "eslint": "^10.17.0",
     "prettier": "^3.9.10",
     "turbo": "^2.11.10",
     "typescript": "~6.0.3",
