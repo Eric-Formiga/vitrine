@@ -11,6 +11,11 @@ export interface SignedUpload {
 export interface StorageGateway {
   /** URL assinada para enviar um arquivo a `path` (uma vez, por pouco tempo). */
   createSignedUpload(path: string): Promise<SignedUpload>;
+  /**
+   * Envia o arquivo direto, de dentro do servidor (o seed da demonstração): sem URL
+   * assinada nem navegador. Substitui o que já estiver em `path`.
+   */
+  put(path: string, body: Uint8Array, contentType: string): Promise<void>;
   /** Tipo e tamanho do arquivo como está no Storage; nulo se ele não existe. */
   stat(path: string): Promise<StoredFile | null>;
   /** Apaga os arquivos; os que já não existem são ignorados. */
