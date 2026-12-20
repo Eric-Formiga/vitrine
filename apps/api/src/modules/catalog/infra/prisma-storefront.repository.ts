@@ -2,6 +2,14 @@ import { Injectable } from '@nestjs/common';
 
 import { Prisma } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../shared/prisma/prisma.service.js';
+import {
+  ACTIVE_VARIANT,
+  AVAILABLE_VARIANT as AVAILABLE,
+  CHEAPEST_VARIANT,
+  HAS_AVAILABLE_VARIANT,
+  VISIBLE_PRODUCT,
+  VISIBLE_PRODUCT_WHERE as VISIBLE,
+} from '../../../shared/storefront/for-sale.js';
 import type { ListingQuery, StorefrontRepository } from '../application/storefront.repository.js';
 import type { ProductCondition } from '../domain/product.js';
 import type {
@@ -32,12 +40,6 @@ interface ListingRow {
   score: number | null;
 }
 
-// `p` é o produto e `v` a variante em todas as consultas daqui.
-const ACTIVE_VARIANT = Prisma.sql`v.product_id = p.id AND v.archived_at IS NULL`;
-const AVAILABLE = Prisma.sql`v.stock > v.reserved`;
-
-/** O mesmo "visível" da listagem, para as consultas de um produto só. */
-const VISIBLE = { status: 'ACTIVE', seller: { status: 'APPROVED' } } as const;
 
 /** Esgotados por último; o id desempata, para a ordem ser sempre a mesma (AC-091). */
 const ORDER_BY: Record<ListingSort, Prisma.Sql> = {
@@ -61,17 +63,12 @@ export class PrismaStorefrontRepository implements StorefrontRepository {
       FROM products p
       JOIN sellers s ON s.id = p.seller_id
       CROSS JOIN LATERAL (
-        SELECT NOT EXISTS (SELECT 1 FROM product_variants v WHERE ${ACTIVE_VARIANT} AND ${AVAILABLE}) AS sold_out
+        SELECT NOT ${HAS_AVAILABLE_VARIANT} AS sold_out
       ) a
-      LEFT JOIN LATERAL (
-        SELECT v.compare_at_cents FROM product_variants v
-        WHERE ${ACTIVE_VARIANT}
-        ORDER BY v.price_cents, v.compare_at_cents DESC NULLS LAST
-        LIMIT 1
-      ) cheapest ON true
+      ${CHEAPEST_VARIANT}
       LEFT JOIN product_images cover ON cover.product_id = p.id AND cover.position = 0
       ${text.joins}
-      WHERE p.status = 'ACTIVE' AND s.status = 'APPROVED' AND ${Prisma.join(where, ' AND ')}
+      WHERE ${VISIBLE_PRODUCT} AND ${Prisma.join(where, ' AND ')}
       ORDER BY ${ORDER_BY[sort]}
       LIMIT ${take}`;
     return rows.map(toListingItem);
@@ -90,7 +87,7 @@ export class PrismaStorefrontRepository implements StorefrontRepository {
       JOIN sellers s ON s.id = p.seller_id
       ${variantJoin}
       ${text.joins}
-      WHERE p.status = 'ACTIVE' AND s.status = 'APPROVED' AND ${Prisma.join(where, ' AND ')}
+      WHERE ${VISIBLE_PRODUCT} AND ${Prisma.join(where, ' AND ')}
       GROUP BY 1, 2`;
   }
 
@@ -152,8 +149,7 @@ export class PrismaStorefrontRepository implements StorefrontRepository {
       SELECT s.slug, s.store_name AS name, s.bio, count(*)::int AS "productCount"
       FROM sellers s
       JOIN products p ON p.seller_id = s.id
-      WHERE s.status = 'APPROVED' AND p.status = 'ACTIVE'
-        AND EXISTS (SELECT 1 FROM product_variants v WHERE ${ACTIVE_VARIANT} AND ${AVAILABLE})
+      WHERE ${VISIBLE_PRODUCT} AND ${HAS_AVAILABLE_VARIANT}
       GROUP BY s.id
       ORDER BY s.store_name, s.id`;
   }

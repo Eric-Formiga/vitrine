@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from '../../../shared/prisma/prisma.service.js';
+import { CHEAPEST_VARIANT, HAS_AVAILABLE_VARIANT, VISIBLE_PRODUCT } from '../../../shared/storefront/for-sale.js';
 import type { CategorySuggestion, ProductSuggestion, SuggestionsRepository } from '../application/suggestions.repository.js';
 import { phraseOf, prefixQuery, type SuggestionTerm } from '../domain/suggestion-term.js';
 
@@ -22,26 +23,18 @@ export class PrismaSuggestionsRepository implements SuggestionsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async products(term: SuggestionTerm, limit: number): Promise<ProductSuggestion[]> {
-    // A mesma regra de "à venda" da listagem: produto ativo, loja aprovada e alguma variante com estoque livre.
+    // A mesma regra de "à venda" da listagem, do mesmo arquivo (shared/storefront/for-sale.ts).
     const rows = await this.prisma.$queryRaw<ProductRow[]>`
       SELECT p.id, p.slug, p.title, p.min_price_cents,
              s.slug AS store_slug, s.store_name, cover.path AS cover_path, cheapest.compare_at_cents
       FROM products p
       JOIN sellers s ON s.id = p.seller_id
       CROSS JOIN (SELECT to_tsquery('pt_unaccent', ${prefixQuery(term)}) AS ts) q
-      LEFT JOIN LATERAL (
-        SELECT v.compare_at_cents FROM product_variants v
-        WHERE v.product_id = p.id AND v.archived_at IS NULL
-        ORDER BY v.price_cents, v.compare_at_cents DESC NULLS LAST
-        LIMIT 1
-      ) cheapest ON true
+      ${CHEAPEST_VARIANT}
       LEFT JOIN product_images cover ON cover.product_id = p.id AND cover.position = 0
-      WHERE p.status = 'ACTIVE' AND s.status = 'APPROVED'
+      WHERE ${VISIBLE_PRODUCT}
         AND p.search_vector @@ q.ts
-        AND EXISTS (
-          SELECT 1 FROM product_variants v
-          WHERE v.product_id = p.id AND v.archived_at IS NULL AND v.stock > v.reserved
-        )
+        AND ${HAS_AVAILABLE_VARIANT}
       ORDER BY ts_rank_cd(p.search_vector, q.ts, 32) DESC, p.id DESC
       LIMIT ${limit}`;
     return rows.map((row) => ({
