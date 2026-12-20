@@ -51,13 +51,19 @@
     - **Loja desconhecida no filtro:** 400, como pede o AC-127, conferida pela mesma consulta do perfil público. Dois testes da T-026 mudaram por decisão desta spec (`facets: null` na resposta e loja suspensa no filtro), sem afrouxar nada.
     - **Prova por mutação:** 7 defeitos injetados; os 7 derrubaram o critério certo.
 
-## T-035 — Sugestões na API [pendente]
+## T-035 — Sugestões na API [concluida]
 - Refs: US-041, AC-130
 - Arquivos: apps/api/src/app.module.ts, apps/api/src/modules/search/search.module.ts, apps/api/src/modules/search/application/suggestions.repository.ts, apps/api/src/modules/search/application/suggest.use-case.ts, apps/api/src/modules/search/infra/prisma-suggestions.repository.ts, apps/api/src/modules/search/http/suggestions.dto.ts, apps/api/src/modules/search/http/suggestions.controller.ts, apps/api/test/search-suggestions.e2e-spec.ts, packages/api-client/openapi.json, packages/api-client/src/schema.d.ts, docs/API.md
 - Notas:
   - **Depende da T-033** (a coluna `search_vector` e a função sem acentos). Módulo próprio, `search` (spec 03), para não disputar arquivos com a T-034: pode rodar em paralelo com ela.
   - Prefixo: `to_tsquery('pt_unaccent', 'vest:*')`, montado palavra a palavra só com letras e números. Produtos: visíveis e disponíveis, até 6, mais relevantes primeiro, com foto, preço, loja e o endereço `/loja/{loja}/{produto}`. Categorias: ativas, até 3, pelo nome sem acentos (`ILIKE` com prefixo de palavra).
   - Menos de 2 letras: resposta vazia, sem consulta. Rota pública, `Cache-Control: no-store`.
+  - Feito assim (Backend, integrado pelo orquestrador):
+    - **Prefixo seguro:** o domínio (`suggestion-term.ts`) reduz o termo a até 5 palavras só de letras e números; cada uma vira `palavra:*` com pesos A e B (título, categoria e loja; a descrição não sugere). Tudo vai como parâmetro.
+    - **Categorias** ordenadas pelo nome sem acentos: o `ORDER BY c.name` dependia da collation do banco.
+    - **Passou pelo revisor:** aprovado, sem bloqueios. Ficaram na fila o rate limit da API (a rota é chamada a cada letra) e a regra de "à venda" repetida entre `search` e `catalog`.
+    - **Integração:** o rebase sobre a T-034 conflitou só no API.md; o contrato gerado foi refeito e saiu igual.
+    - **Prova por mutação:** 25 defeitos injetados; dois escaparam na primeira rodada (um erro do script e um teste fraco na ordem das categorias), e os 25 passaram a derrubar o critério certo.
 
 ## T-036 — Site: página de busca e filtros com contagens [pendente]
 - Refs: US-042, AC-131, AC-132, AC-133, AC-134
