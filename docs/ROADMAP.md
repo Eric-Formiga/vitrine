@@ -21,7 +21,7 @@ Fases incrementais: cada fase termina com algo **deployado e demonstrável**.
 - [x] Candidatura de vendedor + chave Pix de recebimento conferida + aprovação admin; suspensão, comissão por loja, troca da chave Pix e configuração de frete da loja; telas `/vender` e `/minha-loja` — feature `vendedores`
 - [ ] CRUD de produtos, variantes e upload de imagens; ajuste rápido de estoque, moderação do admin e limpeza das imagens órfãs; telas "Meus produtos" e formulário em etapas — feature `produtos`
 - [ ] PLP, PDP, página da loja e home, com cache e revalidação — feature `vitrine` (em andamento: especificada)
-- [ ] Busca FTS + facetas — feature `busca`
+- [ ] Busca FTS + facetas — feature `busca` (em andamento: especificada em 20/12/2026)
 - [ ] Seed com 6 lojas e ~48 produtos (8 por loja, ~4 fotos comprimidas cada) — feature `vitrine`
 
 **Pronto quando:** visitante navega e busca produtos reais de várias lojas.
