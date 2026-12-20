@@ -1,0 +1,32 @@
+{
+  "feature": "carrinho",
+  "timestamp": "2026-12-20T22:48:17.683Z",
+  "gitRev": "097e5fe",
+  "command": "node scripts/spec-tests.mjs",
+  "reporter": "vitest-json",
+  "exitCode": 0,
+  "testsParsed": 359,
+  "results": {
+    "AC-139": {
+      "status": "pass",
+      "testName": "US-044 — O visitante monta um carrinho com produtos de várias lojas AC-139: adicionar cria o carrinho e soma a mesma variante @spec:AC-139 @spec:US-044 AC-139: adicionar cria o carrinho e soma a mesma variante @spec:AC-139 @spec:US-044",
+      "method": "vitest-json"
+    },
+    "AC-140": {
+      "status": "pass",
+      "testName": "US-044 — O visitante monta um carrinho com produtos de várias lojas AC-140: regras de quantidade e de disponibilidade @spec:AC-140 AC-140: regras de quantidade e de disponibilidade @spec:AC-140",
+      "method": "vitest-json"
+    },
+    "AC-141": {
+      "status": "pass",
+      "testName": "US-044 — O visitante monta um carrinho com produtos de várias lojas AC-141: o vendedor não compra os próprios produtos @spec:AC-141 AC-141: o vendedor não compra os próprios produtos @spec:AC-141",
+      "method": "vitest-json"
+    },
+    "AC-142": {
+      "status": "pass",
+      "testName": "US-044 — O visitante monta um carrinho com produtos de várias lojas AC-142: mudar a quantidade e tirar um item @spec:AC-142 AC-142: mudar a quantidade e tirar um item @spec:AC-142",
+      "method": "vitest-json"
+    }
+  },
+  "principles": {}
+}
