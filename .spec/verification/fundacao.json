@@ -1,11 +1,11 @@
 {
   "feature": "fundacao",
-  "timestamp": "2026-12-20T21:32:55.535Z",
-  "gitRev": "341a9a7",
+  "timestamp": "2026-12-20T22:48:20.648Z",
+  "gitRev": "097e5fe",
   "command": "node scripts/spec-tests.mjs",
   "reporter": "vitest-json",
   "exitCode": 0,
-  "testsParsed": 289,
+  "testsParsed": 359,
   "results": {
     "AC-001": {
       "status": "pass",

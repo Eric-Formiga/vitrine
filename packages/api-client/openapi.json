@@ -2104,6 +2104,219 @@
         ]
       }
     },
+    "/v1/cart/items": {
+      "post": {
+        "description": "Soma a mesma variante. De 1 a 10 por item, no máximo o disponível (422 OUT_OF_STOCK), até 50 itens (422 CART_FULL). Variante fora de venda: 422 VARIANT_UNAVAILABLE; da própria loja: 422 OWN_PRODUCT. Sem carrinho, cria e devolve o cartToken.",
+        "operationId": "CartController_add",
+        "parameters": [
+          {
+            "name": "x-cart-token",
+            "in": "header",
+            "description": "Token do carrinho de visitante (sem login). Com login, vale o carrinho da conta.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCartItem"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddCartItemResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida (VALIDATION_FAILED, com a lista de campos em errors)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "É preciso entrar (token ausente, inválido ou vencido)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A regra de negócio não permite",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Adicionar ao carrinho",
+        "tags": [
+          "carrinho"
+        ]
+      }
+    },
+    "/v1/cart/items/{id}": {
+      "patch": {
+        "description": "Mesmas regras de quantidade. Item de outro carrinho: 404 CART_ITEM_NOT_FOUND.",
+        "operationId": "CartController_change",
+        "parameters": [
+          {
+            "name": "x-cart-token",
+            "in": "header",
+            "description": "Token do carrinho de visitante (sem login). Com login, vale o carrinho da conta.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeCartItem"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartItemRef"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida (VALIDATION_FAILED, com a lista de campos em errors)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "É preciso entrar (token ausente, inválido ou vencido)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado (inclusive para quem não tem o papel exigido)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A regra de negócio não permite",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Mudar a quantidade",
+        "tags": [
+          "carrinho"
+        ]
+      },
+      "delete": {
+        "description": "Item de outro carrinho: 404 CART_ITEM_NOT_FOUND.",
+        "operationId": "CartController_remove",
+        "parameters": [
+          {
+            "name": "x-cart-token",
+            "in": "header",
+            "description": "Token do carrinho de visitante (sem login). Com login, vale o carrinho da conta.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "É preciso entrar (token ausente, inválido ou vencido)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado (inclusive para quem não tem o papel exigido)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Tirar do carrinho",
+        "tags": [
+          "carrinho"
+        ]
+      }
+    },
     "/v1/search/suggestions": {
       "get": {
         "description": "Até 6 produtos à venda (ativos, de loja aprovada e com variante disponível) cujo título, categoria ou loja tem uma palavra começando pelo termo, os mais relevantes primeiro, e até 3 categorias ativas. Com menos de 2 letras, as listas vêm vazias. Caractere de controle ou mais de 100 caracteres: 400.",
@@ -3114,6 +3327,89 @@
           "status",
           "detail",
           "instance"
+        ],
+        "additionalProperties": false
+      },
+      "AddCartItem": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          }
+        },
+        "required": [
+          "variantId",
+          "quantity"
+        ],
+        "additionalProperties": false
+      },
+      "ChangeCartItem": {
+        "type": "object",
+        "properties": {
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          }
+        },
+        "required": [
+          "quantity"
+        ],
+        "additionalProperties": false
+      },
+      "CartItemRef": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "variantId",
+          "quantity"
+        ],
+        "additionalProperties": false
+      },
+      "AddCartItemResult": {
+        "type": "object",
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/CartItemRef"
+          },
+          "itemCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Quantos itens diferentes o carrinho tem agora."
+          },
+          "cartToken": {
+            "description": "Só quando um carrinho de visitante acabou de ser criado: guarde e mande em X-Cart-Token. Não volta a ser enviado.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item",
+          "itemCount"
         ],
         "additionalProperties": false
       },

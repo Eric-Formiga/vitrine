@@ -17,7 +17,7 @@
   Status: pendente | em-andamento | concluida
     (atalho: `onp-spec tarefa <feature> <T-xxx> <status>`)
 
-## T-038 — Carrinho na API: visitante, token, adicionar, mudar e tirar [pendente]
+## T-038 — Carrinho na API: visitante, token, adicionar, mudar e tirar [concluida]
 - Refs: US-044, AC-139, AC-140, AC-141, AC-142
 - Arquivos: apps/api/prisma/schema.prisma, apps/api/prisma/migrations, apps/api/src/app.module.ts, apps/api/src/shared/auth/public.decorator.ts, apps/api/src/modules/identity/http/clerk-auth.guard.ts, apps/api/src/modules/cart/cart.module.ts, apps/api/src/modules/cart/domain/cart.ts, apps/api/src/modules/cart/domain/cart.spec.ts, apps/api/src/modules/cart/domain/cart-errors.ts, apps/api/src/modules/cart/domain/cart-token.ts, apps/api/src/modules/cart/application/cart.repository.ts, apps/api/src/modules/cart/application/add-item.use-case.ts, apps/api/src/modules/cart/application/change-item.use-case.ts, apps/api/src/modules/cart/infra/prisma-cart.repository.ts, apps/api/src/modules/cart/http/cart.dto.ts, apps/api/src/modules/cart/http/cart-owner.decorator.ts, apps/api/src/modules/cart/http/cart.controller.ts, apps/api/test/support/cart-test-kit.ts, apps/api/test/cart-items.e2e-spec.ts, packages/api-client/openapi.json, packages/api-client/src/schema.d.ts, docs/API.md, docs/DATA_MODEL.md
 - Notas:
@@ -26,7 +26,12 @@
   - Token (ASM-045): 32 bytes aleatórios em base64url; no banco, só o SHA-256. Devolvido no corpo da resposta que cria o carrinho (`cartToken`) e nunca mais.
   - "À venda" vem de `shared/storefront/for-sale.ts`. Disponível = estoque menos reservado. Quantidade de 1 a 10, no máximo o disponível; até 50 itens diferentes.
   - Produto da própria loja (RN-16): a conta tem loja e a variante é dela → 422 `OWN_PRODUCT`.
-  - **Passa pelo revisor:** o token do visitante é uma credencial.
+  - **Passou pelo revisor:** aprovado, sem bloqueios. Das sugestões entraram duas: a quantidade é conferida antes de criar o carrinho do visitante (um erro não deixa carrinho vazio para trás), e o "adicionar" trava o carrinho (`FOR UPDATE`), para dois pedidos ao mesmo tempo não se perderem nem furarem o limite de 50. A terceira (RN-16 na junção) foi para a T-039.
+  - Feito assim:
+    - **Login opcional:** `@OptionalAuth()` no `ClerkAuthGuard`; só o carrinho usa. Sem `Authorization`, segue como visitante; com ele, confere como sempre.
+    - **Dono do carrinho:** o decorator `@CurrentCartOwner()` decide entre a conta e o token do `X-Cart-Token`; token fora do formato nem chega ao banco.
+    - **Corrida provada:** sem a trava, cinco "adicionar 1" ao mesmo tempo perdem atualizações em 3 de 3 rodadas; com ela, nunca.
+    - **Prova por mutação:** 10 defeitos injetados (esgotada, disponível, máximo por item, soma, limite de itens, RN-16, token cru, item de outro carrinho, login opcional e loja suspensa); os 10 derrubaram o critério certo.
 
 ## T-039 — Carrinho conferido, junção e limpeza [pendente]
 - Refs: US-045, AC-143, AC-144, AC-145, US-046, AC-146, AC-147
@@ -35,6 +40,7 @@
   - **Depende da T-038.**
   - A leitura recalcula tudo e é uma regra pura no domínio (`reviewCart`): agrupa por loja, marca `priceChanged`, `unavailable` e `adjusted`, e soma só o que está disponível. Depois grava o preço visto e as quantidades ajustadas (ASM-046).
   - Junção numa transação com o carrinho da conta travado (`FOR UPDATE`): soma por variante, limita ao disponível e a 10, apaga o de visitante.
+  - A junção confere de novo o RN-16 (sugestão do Revisor na T-038): a variante da própria loja do vendedor fica de fora da soma.
   - Limpeza diária pela fila (`cart.clean-guest-carts`, como a limpeza de imagens da T-024): carrinhos de visitante com `last_used_at` de mais de 30 dias.
 
 ## T-040 — Frete pelo CEP no carrinho [pendente]

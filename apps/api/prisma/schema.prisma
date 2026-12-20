@@ -29,6 +29,7 @@ model User {
 
   auditLogs AuditLog[]
   seller    Seller?
+  cart      Cart?
 
   @@map("users")
 }
@@ -219,8 +220,9 @@ model ProductVariant {
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
-  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
-  seller  Seller  @relation(fields: [sellerId], references: [id], onDelete: Restrict)
+  product   Product    @relation(fields: [productId], references: [id], onDelete: Restrict)
+  seller    Seller     @relation(fields: [sellerId], references: [id], onDelete: Restrict)
+  cartItems CartItem[]
 
   @@unique([productId, size, color])
   @@index([colorFamily])
@@ -296,4 +298,37 @@ model AsaasEvent {
   processedAt DateTime? @map("processed_at")
 
   @@map("asaas_events")
+}
+
+// Carrinho (feature carrinho): um por conta (user_id) ou um por visitante (token_hash, o SHA-256
+// do token, que nunca é guardado, ASM-045). O CHECK da migração garante que é um ou outro.
+model Cart {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  userId     String?  @unique @map("user_id") @db.Uuid
+  tokenHash  String?  @unique @map("token_hash")
+  lastUsedAt DateTime @default(now()) @map("last_used_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user  User?      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items CartItem[]
+
+  @@index([lastUsedAt])
+  @@map("carts")
+}
+
+// Item do carrinho: uma linha por variante. `price_seen_cents` é o preço que o comprador viu
+// por último, para avisar quando ele muda (ASM-046). Quantidade de 1 a 10 (CHECK no banco).
+model CartItem {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  cartId         String   @map("cart_id") @db.Uuid
+  variantId      String   @map("variant_id") @db.Uuid
+  quantity       Int
+  priceSeenCents Int      @map("price_seen_cents")
+  addedAt        DateTime @default(now()) @map("added_at")
+
+  cart    Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@unique([cartId, variantId])
+  @@map("cart_items")
 }
