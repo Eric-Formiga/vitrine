@@ -210,7 +210,10 @@ model ProductVariant {
   colorHex       String    @map("color_hex") @db.Char(7)
   // Família da paleta base (preto, azul...), calculada pelo banco a partir do color_hex: é uma
   // coluna gerada (migração add_color_family_to_product_variants). A aplicação só lê.
-  colorFamily    String?   @map("color_family")
+  // O @default(dbgenerated) não cria nada: é a expressão que o Postgres guarda da coluna gerada, e
+  // o Prisma a lê como se fosse um DEFAULT. Sem ele, `prisma migrate dev` tentaria tirá-lo (o CI
+  // confere que o schema e as migrações não divergem). A aplicação nunca grava este campo.
+  colorFamily    String?   @default(dbgenerated("color_family((color_hex)::text)")) @map("color_family")
   priceCents     Int       @map("price_cents")
   compareAtCents Int?      @map("compare_at_cents")
   stock          Int       @default(0)

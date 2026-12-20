@@ -1,6 +1,7 @@
 # Bateria de todo PR e de todo push na main: os mesmos comandos que rodam na máquina antes do
-# merge. Dois jobs em paralelo: testes (Vitest, com o Postgres descartável do Testcontainers,
-# que usa o Docker do runner) e verificação estática (lint, tipos e build).
+# merge. Três jobs em paralelo: testes (Vitest, com o Postgres descartável do Testcontainers,
+# que usa o Docker do runner), verificação estática (lint, tipos e build) e migrações sem
+# desvio (as migrações aplicadas num Postgres limpo têm de bater com o schema.prisma).
 #
 # Nenhum segredo: os testes usam o ambiente de teste do vitest.config.ts, os gateways falsos e
 # as gravações (cassetes) do Asaas e do Supabase. O deploy fica para a feature ci-e-deploy.
@@ -55,3 +56,42 @@ jobs:
       - run: pnpm typecheck
       # Sem .env: o build não precisa das chaves (as páginas são dinâmicas).
       - run: pnpm build
+
+  # Aplica as migrações num Postgres limpo e compara o resultado com o schema.prisma. Se alguém
+  # mudar o schema sem migração (ou o contrário), `prisma migrate dev` geraria uma migração
+  # inesperada na máquina de outra pessoa: aqui o PR falha antes, mostrando o SQL do desvio.
+  migracoes:
+    name: Migrações sem desvio
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: vitrine
+          POSTGRES_PASSWORD: vitrine
+          POSTGRES_DB: vitrine
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vitrine -d vitrine"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Banco descartável do próprio job: não é segredo.
+      DATABASE_URL: postgresql://vitrine:vitrine@localhost:5432/vitrine
+      PRISMA_HIDE_UPDATE_MESSAGE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Aplicar as migrações
+        run: pnpm --filter @vitrine/api exec prisma migrate deploy
+      # Sai com 2 (e imprime o SQL que faltaria) se o banco migrado e o schema divergirem.
+      - name: Conferir que não há desvio
+        run: pnpm --filter @vitrine/api exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script --exit-code
