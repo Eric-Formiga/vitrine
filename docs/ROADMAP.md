@@ -27,8 +27,8 @@ Fases incrementais: cada fase termina com algo **deployado e demonstrável**.
 **Pronto quando:** visitante navega e busca produtos reais de várias lojas.
 
 ## Fase 2 — Compra
-- [ ] Carrinho visitante/logado + merge
-- [ ] Endereços com ViaCEP; cálculo do frete por loja no carrinho (a configuração da loja vem da feature `vendedores`)
+- [ ] Carrinho visitante/logado + merge — feature `carrinho` (em andamento: especificada em 20/12/2026)
+- [ ] Endereços com ViaCEP; cálculo do frete por loja no carrinho (a configuração da loja vem da feature `vendedores`) — feature `carrinho`
 - [ ] Checkout com reserva de estoque, idempotência e Checkout hospedado do Asaas (Pix e cartão)
 - [ ] Webhook do Asaas, outbox + relay pg-boss, e-mails de pedido
 - [ ] Expiração de reservas

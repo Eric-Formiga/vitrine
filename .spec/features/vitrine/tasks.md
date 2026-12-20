@@ -117,4 +117,4 @@
     - **Esgotado:** nasce com 1 unidade para poder ser publicado, e o estoque volta a zero logo depois.
     - **Integração:** o rebase sobre a `main` duplicou uma entrada do lockfile (a #45 e esta tarefa subiram o mesmo pacote); o lockfile foi refeito a partir do da `main`, só com o `sharp` a mais.
     - **Prova por mutação:** 4 defeitos injetados (Storage não conferido antes, loja recriada, esgotado com estoque, foto sem licença); os 4 derrubaram o critério certo.
-    - **Falta para rodar de verdade:** o Supabase no ar e a aprovação da lista de fotos pelo dono.
+    - **Fotos aprovadas pelo dono** em 20/12/2026, numa página privada com as 48 (inclusive as três com marca visível: Lee, três listras e Wilson's). Falta só o Supabase no ar para rodar de verdade.
