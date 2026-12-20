@@ -40,11 +40,11 @@ Legenda de acesso: 🌐 público · 👤 autenticado · 🏪 vendedor · 🛡️
 ### Carrinho e frete
 | Método | Rota | Acesso | Descrição |
 |---|---|---|---|
-| GET | `/cart` | 🌐/👤 | Carrinho agrupado por loja, revalidado (cookie `cart_token` para visitante) |
+| GET | `/cart` | 🌐/👤 | O carrinho conferido, agrupado por loja (`groups`), com preço, estoque e situação de agora: `priceChanged` (uma vez), `available` (falso fica fora dos totais) e `adjusted` (quantidade reduzida ao disponível). Totais: `subtotalCents`, `shippingCents`, `discountCents` (0) e `totalCents`. Sem carrinho, ou com token desconhecido: o carrinho vazio. `?zipCode=`: frete por loja (feature `carrinho`, T-040) |
 | POST | `/cart/items` | 🌐/👤 | `{ variantId, quantity }`: soma a mesma variante. Com login, o carrinho da conta; sem, o do cabeçalho `X-Cart-Token` (sem carrinho, cria e devolve `cartToken` uma única vez). De 1 a 10 por item (400), no máximo o disponível (422 `OUT_OF_STOCK`, com `available`), até 50 itens (422 `CART_FULL`). Fora de venda: 422 `VARIANT_UNAVAILABLE`; da própria loja: 422 `OWN_PRODUCT` (RN-16). Responde `{ item, itemCount, cartToken? }` |
 | PATCH | `/cart/items/{id}` | 🌐/👤 | `{ quantity }`, com as mesmas regras. Item de outro carrinho: 404 `CART_ITEM_NOT_FOUND` |
 | DELETE | `/cart/items/{id}` | 🌐/👤 | Tira o item (204). Item de outro carrinho: 404 `CART_ITEM_NOT_FOUND` |
-| POST | `/cart/merge` | 👤 | Mescla carrinho do visitante ao logar |
+| POST | `/cart/merge` | 👤 | Junta o carrinho do visitante (`X-Cart-Token`) ao da conta: soma por variante, limitado ao disponível e a 10, sem o que é da loja de quem pede (RN-16), e apaga o do visitante. Sem carrinho na conta, o do visitante passa a ser dela. Token ausente, desconhecido ou já usado: nada muda. Responde o carrinho da conta |
 | POST | `/cart/coupons` | 👤 | Aplica cupom `{ code }` |
 | DELETE | `/cart/coupons/{code}` | 👤 | Remove cupom |
 | POST | `/shipping/quote` | 🌐/👤 | `{ zipCode }` → frete por loja |

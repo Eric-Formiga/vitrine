@@ -2104,6 +2104,97 @@
         ]
       }
     },
+    "/v1/cart": {
+      "get": {
+        "description": "Agrupado por loja, com preço, estoque e situação de agora: priceChanged (uma vez), available e adjusted. Sem carrinho, ou com token desconhecido, o carrinho vazio.",
+        "operationId": "CartController_get",
+        "parameters": [
+          {
+            "name": "x-cart-token",
+            "in": "header",
+            "description": "Token do carrinho de visitante (sem login). Com login, vale o carrinho da conta.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "É preciso entrar (token ausente, inválido ou vencido)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "O carrinho, conferido",
+        "tags": [
+          "carrinho"
+        ]
+      }
+    },
+    "/v1/cart/merge": {
+      "post": {
+        "description": "Exige login. Soma por variante, limitado ao disponível e a 10, sem o que é da loja de quem pede (RN-16), e apaga o do visitante. Token ausente, desconhecido ou já usado: nada muda. Responde o carrinho da conta.",
+        "operationId": "CartController_merge",
+        "parameters": [
+          {
+            "name": "x-cart-token",
+            "in": "header",
+            "description": "Token do carrinho de visitante (sem login). Com login, vale o carrinho da conta.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "É preciso entrar (token ausente, inválido ou vencido)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "clerk": []
+          }
+        ],
+        "summary": "Juntar o carrinho do visitante ao da conta",
+        "tags": [
+          "carrinho"
+        ]
+      }
+    },
     "/v1/cart/items": {
       "post": {
         "description": "Soma a mesma variante. De 1 a 10 por item, no máximo o disponível (422 OUT_OF_STOCK), até 50 itens (422 CART_FULL). Variante fora de venda: 422 VARIANT_UNAVAILABLE; da própria loja: 422 OWN_PRODUCT. Sem carrinho, cria e devolve o cartToken.",
@@ -3879,6 +3970,244 @@
         "required": [
           "item",
           "itemCount"
+        ],
+        "additionalProperties": false
+      },
+      "CartView": {
+        "type": "object",
+        "properties": {
+          "itemCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "zipCode": {
+            "nullable": true,
+            "type": "string"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "store": {
+                  "type": "object",
+                  "properties": {
+                    "slug": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "slug",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "variantId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "productSlug": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "coverUrl": {
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "size": {
+                        "type": "string"
+                      },
+                      "color": {
+                        "type": "string"
+                      },
+                      "unitPriceCents": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "compareAtCents": {
+                        "nullable": true,
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "quantity": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "totalCents": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "Zero quando indisponível."
+                      },
+                      "available": {
+                        "type": "boolean",
+                        "description": "Falso: produto fora de venda ou esgotado; fica fora dos totais."
+                      },
+                      "adjusted": {
+                        "type": "boolean",
+                        "description": "A quantidade foi reduzida ao que há disponível."
+                      },
+                      "priceChanged": {
+                        "nullable": true,
+                        "description": "Aparece uma vez, na leitura que mostra o preço novo.",
+                        "type": "object",
+                        "properties": {
+                          "fromCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "toCents": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "fromCents",
+                          "toCents"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "variantId",
+                      "productSlug",
+                      "title",
+                      "coverUrl",
+                      "size",
+                      "color",
+                      "unitPriceCents",
+                      "compareAtCents",
+                      "quantity",
+                      "totalCents",
+                      "available",
+                      "adjusted",
+                      "priceChanged"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "subtotalCents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "shipping": {
+                  "nullable": true,
+                  "description": "Nulo sem CEP.",
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "ok"
+                          ]
+                        },
+                        "priceCents": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "free": {
+                          "type": "boolean"
+                        },
+                        "handlingDays": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Prazo de postagem da loja, em dias úteis."
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "priceCents",
+                        "free",
+                        "handlingDays"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "unavailable"
+                          ],
+                          "description": "A loja ainda não configurou o frete: não dá para comprar dela."
+                        }
+                      },
+                      "required": [
+                        "status"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "store",
+                "items",
+                "subtotalCents",
+                "shipping"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "subtotalCents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "shippingCents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "discountCents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Sempre 0 por enquanto (cupons na Fase 4)."
+          },
+          "totalCents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "itemCount",
+          "zipCode",
+          "groups",
+          "subtotalCents",
+          "shippingCents",
+          "discountCents",
+          "totalCents"
         ],
         "additionalProperties": false
       },

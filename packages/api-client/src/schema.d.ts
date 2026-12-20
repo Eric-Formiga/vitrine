@@ -449,6 +449,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/cart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * O carrinho, conferido
+         * @description Agrupado por loja, com preço, estoque e situação de agora: priceChanged (uma vez), available e adjusted. Sem carrinho, ou com token desconhecido, o carrinho vazio.
+         */
+        get: operations["CartController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cart/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Juntar o carrinho do visitante ao da conta
+         * @description Exige login. Soma por variante, limitado ao disponível e a 10, sem o que é da loja de quem pede (RN-16), e apaga o do visitante. Token ausente, desconhecido ou já usado: nada muda. Responde o carrinho da conta.
+         */
+        post: operations["CartController_merge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/cart/items": {
         parameters: {
             query?: never;
@@ -861,6 +901,62 @@ export interface components {
             itemCount: number;
             /** @description Só quando um carrinho de visitante acabou de ser criado: guarde e mande em X-Cart-Token. Não volta a ser enviado. */
             cartToken?: string;
+        };
+        CartView: {
+            itemCount: number;
+            zipCode: string | null;
+            groups: {
+                store: {
+                    slug: string;
+                    name: string;
+                };
+                items: {
+                    /** Format: uuid */
+                    id: string;
+                    /** Format: uuid */
+                    variantId: string;
+                    productSlug: string;
+                    title: string;
+                    coverUrl: string | null;
+                    size: string;
+                    color: string;
+                    unitPriceCents: number;
+                    compareAtCents: number | null;
+                    quantity: number;
+                    /** @description Zero quando indisponível. */
+                    totalCents: number;
+                    /** @description Falso: produto fora de venda ou esgotado; fica fora dos totais. */
+                    available: boolean;
+                    /** @description A quantidade foi reduzida ao que há disponível. */
+                    adjusted: boolean;
+                    /** @description Aparece uma vez, na leitura que mostra o preço novo. */
+                    priceChanged: {
+                        fromCents: number;
+                        toCents: number;
+                    } | null;
+                }[];
+                subtotalCents: number;
+                /** @description Nulo sem CEP. */
+                shipping: ({
+                    /** @enum {string} */
+                    status: "ok";
+                    priceCents: number;
+                    free: boolean;
+                    /** @description Prazo de postagem da loja, em dias úteis. */
+                    handlingDays: number;
+                } | {
+                    /**
+                     * @description A loja ainda não configurou o frete: não dá para comprar dela.
+                     * @enum {string}
+                     */
+                    status: "unavailable";
+                }) | null;
+            }[];
+            subtotalCents: number;
+            shippingCents: number;
+            /** @description Sempre 0 por enquanto (cupons na Fase 4). */
+            discountCents: number;
+            totalCents: number;
         };
         /** @description Chave Pix de recebimento; o titular é conferido no Asaas. */
         PixKeyInput: {
@@ -3006,6 +3102,70 @@ export interface operations {
             };
             /** @description A regra de negócio não permite */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CartController_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Token do carrinho de visitante (sem login). Com login, vale o carrinho da conta. */
+                "x-cart-token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartView"];
+                };
+            };
+            /** @description É preciso entrar (token ausente, inválido ou vencido) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CartController_merge: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Token do carrinho de visitante (sem login). Com login, vale o carrinho da conta. */
+                "x-cart-token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartView"];
+                };
+            };
+            /** @description É preciso entrar (token ausente, inválido ou vencido) */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

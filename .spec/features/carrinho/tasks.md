@@ -33,7 +33,7 @@
     - **Corrida provada:** sem a trava, cinco "adicionar 1" ao mesmo tempo perdem atualizações em 3 de 3 rodadas; com ela, nunca.
     - **Prova por mutação:** 10 defeitos injetados (esgotada, disponível, máximo por item, soma, limite de itens, RN-16, token cru, item de outro carrinho, login opcional e loja suspensa); os 10 derrubaram o critério certo.
 
-## T-039 — Carrinho conferido, junção e limpeza [pendente]
+## T-039 — Carrinho conferido, junção e limpeza [concluida]
 - Refs: US-045, AC-143, AC-144, AC-145, US-046, AC-146, AC-147
 - Arquivos: apps/api/src/modules/cart/cart.module.ts, apps/api/src/modules/cart/domain/cart.ts, apps/api/src/modules/cart/domain/cart.spec.ts, apps/api/src/modules/cart/application/cart.repository.ts, apps/api/src/modules/cart/application/read-cart.use-case.ts, apps/api/src/modules/cart/application/merge-carts.use-case.ts, apps/api/src/modules/cart/application/clean-guest-carts.use-case.ts, apps/api/src/modules/cart/infra/prisma-cart.repository.ts, apps/api/src/modules/cart/http/cart.dto.ts, apps/api/src/modules/cart/http/cart.controller.ts, apps/api/test/support/cart-test-kit.ts, apps/api/test/cart-read.e2e-spec.ts, apps/api/test/cart-merge.e2e-spec.ts, packages/api-client/openapi.json, packages/api-client/src/schema.d.ts, docs/API.md
 - Notas:
@@ -41,6 +41,11 @@
   - A leitura recalcula tudo e é uma regra pura no domínio (`reviewCart`): agrupa por loja, marca `priceChanged`, `unavailable` e `adjusted`, e soma só o que está disponível. Depois grava o preço visto e as quantidades ajustadas (ASM-046).
   - Junção numa transação com o carrinho da conta travado (`FOR UPDATE`): soma por variante, limita ao disponível e a 10, apaga o de visitante.
   - A junção confere de novo o RN-16 (sugestão do Revisor na T-038): a variante da própria loja do vendedor fica de fora da soma.
+  - Feito assim:
+    - **Leitura pura:** `reviewCart` (domínio) recebe as linhas como estão no banco e devolve o que mostrar e o que gravar; o repositório traz o "à venda" como uma coluna, para o item indisponível continuar aparecendo, marcado.
+    - **Junção:** trava os dois carrinhos (`FOR UPDATE`); sem carrinho na conta, o do visitante é adotado e perde o que for da loja da pessoa. `@RequiredAuth()` torna a rota obrigatória dentro do controller de login opcional.
+    - **Limpeza:** fila `cart.clean-guest-carts`, todo dia às 4h.
+    - **Prova por mutação:** 10 defeitos injetados. Dois escaparam na primeira rodada; o da RN-16 na junção com carrinho existente ganhou teste e passou a ser pego. O do limite ao disponível na junção é equivalente: a resposta da junção lê o carrinho, e a leitura já ajusta ao disponível (AC-144). O limite fica como segunda proteção.
   - Limpeza diária pela fila (`cart.clean-guest-carts`, como a limpeza de imagens da T-024): carrinhos de visitante com `last_used_at` de mais de 30 dias.
 
 ## T-040 — Frete pelo CEP no carrinho [pendente]

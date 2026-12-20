@@ -21,6 +21,8 @@ export const cartApi = (t: TestApp) => {
     add: (caller: CartCaller, variantId: string, quantity = 1) => as(http().post('/v1/cart/items'), caller).send({ variantId, quantity }),
     change: (caller: CartCaller, itemId: string, quantity: number) => as(http().patch(`/v1/cart/items/${itemId}`), caller).send({ quantity }),
     remove: (caller: CartCaller, itemId: string) => as(http().delete(`/v1/cart/items/${itemId}`), caller),
+    get: (caller: CartCaller, query = '') => as(http().get(`/v1/cart${query}`), caller),
+    merge: (caller: CartCaller) => as(http().post('/v1/cart/merge'), caller),
   };
 };
 
