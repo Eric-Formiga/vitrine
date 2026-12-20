@@ -35,6 +35,7 @@
   - **Depende da T-038.**
   - A leitura recalcula tudo e é uma regra pura no domínio (`reviewCart`): agrupa por loja, marca `priceChanged`, `unavailable` e `adjusted`, e soma só o que está disponível. Depois grava o preço visto e as quantidades ajustadas (ASM-046).
   - Junção numa transação com o carrinho da conta travado (`FOR UPDATE`): soma por variante, limita ao disponível e a 10, apaga o de visitante.
+  - A junção confere de novo o RN-16 (sugestão do Revisor na T-038): a variante da própria loja do vendedor fica de fora da soma.
   - Limpeza diária pela fila (`cart.clean-guest-carts`, como a limpeza de imagens da T-024): carrinhos de visitante com `last_used_at` de mais de 30 dias.
 
 ## T-040 — Frete pelo CEP no carrinho [pendente]

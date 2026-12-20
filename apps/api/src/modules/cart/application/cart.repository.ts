@@ -15,6 +15,18 @@ export interface CartRepository {
   findItem(cartId: string, itemId: string): Promise<CartItem | null>;
   findItemByVariant(cartId: string, variantId: string): Promise<CartItem | null>;
   countItems(cartId: string): Promise<number>;
+  /**
+   * Soma `quantity` ao item da variante (ou o cria), com o carrinho travado: dois "adicionar" ao
+   * mesmo tempo não se perdem, e o limite de itens não fura. `check` recebe a quantidade que o
+   * item já tem e quantos itens o carrinho tem, e lança se a soma não vale.
+   */
+  addToItem(
+    cartId: string,
+    variantId: string,
+    quantity: number,
+    priceSeenCents: number,
+    check: (current: number, itemCount: number) => void,
+  ): Promise<CartItem>;
   /** Cria o item ou troca a quantidade, gravando o preço visto agora. */
   saveItem(cartId: string, variantId: string, quantity: number, priceSeenCents: number): Promise<CartItem>;
   removeItem(cartId: string, itemId: string): Promise<boolean>;

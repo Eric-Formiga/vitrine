@@ -53,6 +53,28 @@ export class PrismaCartRepository implements CartRepository {
     return this.prisma.cartItem.count({ where: { cartId } });
   }
 
+  addToItem(
+    cartId: string,
+    variantId: string,
+    quantity: number,
+    priceSeenCents: number,
+    check: (current: number, itemCount: number) => void,
+  ): Promise<CartItem> {
+    return this.prisma.$transaction(async (tx) => {
+      // Um "adicionar" por vez em cada carrinho: o segundo espera e já lê o que o primeiro gravou.
+      await tx.$executeRaw`SELECT 1 FROM carts WHERE id = ${cartId}::uuid FOR UPDATE`;
+      const existing = await tx.cartItem.findUnique({ where: { cartId_variantId: { cartId, variantId } }, select: { quantity: true } });
+      const current = existing?.quantity ?? 0;
+      check(current, await tx.cartItem.count({ where: { cartId } }));
+      return tx.cartItem.upsert({
+        where: { cartId_variantId: { cartId, variantId } },
+        create: { cartId, variantId, quantity, priceSeenCents },
+        update: { quantity: current + quantity, priceSeenCents },
+        select: ITEM,
+      });
+    });
+  }
+
   saveItem(cartId: string, variantId: string, quantity: number, priceSeenCents: number): Promise<CartItem> {
     return this.prisma.cartItem.upsert({
       where: { cartId_variantId: { cartId, variantId } },

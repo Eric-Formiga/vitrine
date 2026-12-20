@@ -68,6 +68,10 @@ describe('US-044 — O visitante monta um carrinho com produtos de várias lojas
     expect([segunda.status, terceira.status]).toEqual([201, 201]);
     expect(segunda.body.cartToken).toBeUndefined();
     expect(terceira.body).toMatchObject({ item: { variantId: v.m30, quantity: 3 }, itemCount: 2 });
+    // Cinco "adicionar 1" ao mesmo tempo: nenhum se perde (o carrinho é travado na gravação).
+    const juntos = await Promise.all(Array.from({ length: 5 }, () => cart.add({ token }, v.m30!, 1)));
+    expect(juntos.map((r) => r.status)).toEqual([201, 201, 201, 201, 201]);
+    expect((await t.prisma.cartItem.findFirstOrThrow({ where: { variantId: v.m30! } })).quantity).toBe(8);
 
     // O banco guarda só o hash do token, nunca o token.
     const carts = await t.prisma.cart.findMany();
@@ -85,6 +89,12 @@ describe('US-044 — O visitante monta um carrinho com produtos de várias lojas
   // Então: OUT_OF_STOCK, 400, VARIANT_UNAVAILABLE e CART_FULL
   // E: nada muda no carrinho quando dá erro
   it('AC-140: regras de quantidade e de disponibilidade @spec:AC-140', async () => {
+    // Visitante sem carrinho que recebe erro não ganha carrinho vazio.
+    for (const [id, quantidade] of [[v.p3!, 4], [v.m30!, 11], [v.esgotada!, 1]] as const) {
+      expect((await cart.add({}, id, quantidade)).status).toBeGreaterThanOrEqual(400);
+    }
+    expect(await t.prisma.cart.count()).toBe(0);
+
     const { body } = await cart.add({}, v.p3!, 1);
     const eu = { token: body.cartToken as string };
 

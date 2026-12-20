@@ -12,9 +12,13 @@ export function lookupOf(owner: CartOwner): CartLookup | null {
  * O carrinho do dono, criado se faltar. Visitante sem token, ou com token desconhecido, ganha
  * um carrinho novo; o token só é devolvido nesse caso (ASM-045).
  */
-export async function ensureCart(carts: CartRepository, owner: CartOwner): Promise<{ cart: Cart; newToken?: string }> {
+export async function findCart(carts: CartRepository, owner: CartOwner): Promise<Cart | null> {
   const lookup = lookupOf(owner);
-  const found = lookup ? await carts.find(lookup) : null;
+  return lookup ? carts.find(lookup) : null;
+}
+
+export async function ensureCart(carts: CartRepository, owner: CartOwner): Promise<{ cart: Cart; newToken?: string }> {
+  const found = await findCart(carts, owner);
   if (found) return { cart: found };
   if (owner.kind === 'user') return { cart: await carts.create({ userId: owner.userId }) };
   const { token, hash } = newCartToken();

@@ -3,7 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { type CartItem, type CartOwner, MAX_ITEMS, type SellableVariant } from '../domain/cart.js';
 import { assertQuantity, assertSellable, CartFullError, OwnProductError } from '../domain/cart-errors.js';
 import { CART_REPOSITORY, type CartRepository, SELLER_OF_USER, type SellerOfUser } from './cart.repository.js';
-import { ensureCart } from './resolve-cart.js';
+import { ensureCart, findCart } from './resolve-cart.js';
 
 export interface AddItemResult {
   item: CartItem;
@@ -25,13 +25,14 @@ export class AddItemUseCase {
     assertSellable(variant);
     await this.assertNotOwnProduct(owner, variant);
 
+    // Sem carrinho ainda, a quantidade é conferida antes de criá-lo: um pedido recusado não deixa
+    // carrinho vazio para trás (sugestão da revisão).
+    if (!(await findCart(this.carts, owner))) assertQuantity(quantity, variant.available);
     const { cart, newToken } = await ensureCart(this.carts, owner);
-    const existing = await this.carts.findItemByVariant(cart.id, variantId);
-    const total = (existing?.quantity ?? 0) + quantity;
-    assertQuantity(total, variant.available);
-    if (!existing && (await this.carts.countItems(cart.id)) >= MAX_ITEMS) throw new CartFullError();
-
-    const item = await this.carts.saveItem(cart.id, variantId, total, variant.priceCents);
+    const item = await this.carts.addToItem(cart.id, variantId, quantity, variant.priceCents, (current, itemCount) => {
+      assertQuantity(current + quantity, variant.available);
+      if (current === 0 && itemCount >= MAX_ITEMS) throw new CartFullError();
+    });
     await this.carts.touch(cart.id);
     const itemCount = await this.carts.countItems(cart.id);
     return newToken ? { item, itemCount, cartToken: newToken } : { item, itemCount };
