@@ -155,4 +155,58 @@ export const DEMO_PHOTOS: readonly DemoPhoto[] = [
     alt: 'Boné bege de aba curva pendurado em um banco de madeira ao ar livre',
     color: 'Bege',
   }),
+  // Passo Certo
+  pexels({
+    page: 'top-close-up-view-of-white-sneaker-shoes-on-light-floor-panels-7193625',
+    product: 'passo-certo/tenis-casual-branco',
+    author: 'kaboompics',
+    alt: 'Par de tênis brancos de cadarço, visto de cima, sobre piso claro',
+    color: 'Branco',
+  }),
+  pexels({
+    page: 'top-view-of-white-sneakers-26852035',
+    product: 'passo-certo/tenis-de-corrida-leve',
+    author: 'Andrey Matveev',
+    alt: 'Par de tênis de corrida cinza-azulados com cadarço, visto de cima, sobre superfície cinza',
+  }),
+  pexels({
+    page: 'top-view-of-black-and-white-snickers-against-purple-background-9781851',
+    product: 'passo-certo/tenis-cano-alto-de-lona',
+    author: 'Karen Laårk Boshoff',
+    alt: 'Par de tênis de cano alto de lona preta, com cadarço branco e biqueira de borracha, sobre fundo roxo',
+    color: 'Preto',
+  }),
+  pexels({
+    page: 'sandals-and-smartphone-on-a-stone-wall-23692992',
+    product: 'passo-certo/sandalia-rasteira-de-couro',
+    author: 'Jonathan Santiago',
+    alt: 'Sandália rasteira de couro caramelo, com tiras, apoiada em um muro de pedra',
+    color: 'Caramelo',
+  }),
+  pexels({
+    page: 'elegant-brown-leather-heeled-sandals-on-display-36589774',
+    product: 'passo-certo/sandalia-salto-bloco',
+    author: 'Valentin Ivantsov',
+    alt: 'Sandália de salto em couro marrom-claro, com tira no tornozelo, sobre fundo branco',
+  }),
+  pexels({
+    page: 'classic-leather-boots-in-warm-natural-light-35654925',
+    product: 'passo-certo/bota-chelsea-de-couro',
+    author: 'Daniel & Hannah Snipes',
+    alt: 'Botas chelsea de couro claro, com elástico nas laterais e solado de borracha, sob luz quente',
+  }),
+  pexels({
+    page: 'stylish-black-combat-boots-on-white-fabric-31129830',
+    product: 'passo-certo/coturno-feminino',
+    author: 'Eugenia Remark',
+    alt: 'Par de coturnos pretos de cadarço e solado tratorado sobre um tecido claro',
+    color: 'Preto',
+  }),
+  pexels({
+    page: 'elegant-black-formal-shoes-on-grey-background-37465528',
+    product: 'passo-certo/sapato-social-derby',
+    author: 'Lee Hanson',
+    alt: 'Par de sapatos sociais pretos de couro, com cadarço, sobre fundo cinza',
+    color: 'Preto',
+  }),
 ];
