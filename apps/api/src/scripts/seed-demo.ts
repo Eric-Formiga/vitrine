@@ -24,6 +24,7 @@ import { SupabaseStorageGateway } from '../modules/media/infra/supabase-storage.
 import type { DocumentVault } from '../modules/sellers/application/document-vault.port.js';
 import { isValidCpf, maskTaxId } from '../modules/sellers/domain/tax-id.js';
 import { AesDocumentVault } from '../modules/sellers/infra/aes-document-vault.js';
+import type { AnnounceChangeService } from '../modules/storefront-cache/application/announce-change.service.js';
 import { AuditTrail } from '../shared/audit/audit-trail.js';
 import { PrismaService } from '../shared/prisma/prisma.service.js';
 import { demoProductKey, DEMO_PRODUCTS, demoProductSlug, type DemoProduct } from './demo/products.js';
@@ -186,6 +187,12 @@ interface Context {
   result: SeedDemoResult;
 }
 
+/**
+ * O seed não avisa o site: ele roda antes de alguém visitar, e as páginas expiram sozinhas em
+ * 5 minutos (ASM-038). Assim o comando não depende da fila nem do site no ar.
+ */
+const SILENT_ANNOUNCER = { announce: async () => undefined } as unknown as AnnounceChangeService;
+
 /** Os casos de uso do catálogo, ligados ao banco como a API os liga: as regras são as mesmas. */
 function catalogUseCases({ prisma, storage }: Pick<SeedDemoDeps, 'prisma' | 'storage'>) {
   const trail = new AuditTrail();
@@ -195,9 +202,9 @@ function catalogUseCases({ prisma, storage }: Pick<SeedDemoDeps, 'prisma' | 'sto
   const images = new PrismaProductImageRepository(prisma);
   return {
     create: new CreateProductUseCase(products, categories),
-    replaceVariants: new ReplaceVariantsUseCase(products, categories, variants, images),
-    replaceImages: new ReplaceImagesUseCase(products, images, variants, storage),
-    publish: new PublishProductUseCase(products, images, variants),
+    replaceVariants: new ReplaceVariantsUseCase(products, categories, variants, images, SILENT_ANNOUNCER),
+    replaceImages: new ReplaceImagesUseCase(products, images, variants, storage, SILENT_ANNOUNCER),
+    publish: new PublishProductUseCase(products, images, variants, SILENT_ANNOUNCER),
   };
 }
 
