@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -7,6 +8,7 @@ import { ExpireOrdersJob, ExpireOrdersUseCase, EXPIRE_ORDERS_QUEUE } from '../sr
 import { ORDER_REPOSITORY, type OrderRepository } from '../src/modules/checkout/application/order.repository.js';
 import { InsufficientStockError } from '../src/modules/checkout/domain/checkout-errors.js';
 import { fingerprintOf, type OrderDraft } from '../src/modules/checkout/domain/order.js';
+import { JOB_QUEUE, type JobQueue } from '../src/shared/queue/job-queue.port.js';
 import { OutboxRelay } from '../src/shared/outbox/outbox-relay.js';
 import { createPerson, startTestApp, type TestApp, type TestPerson } from './support/admin-test-kit.js';
 import { variantIds } from './support/cart-test-kit.js';
@@ -47,7 +49,7 @@ describe('US-053 — A reserva vencida devolve o estoque', () => {
   const v: Record<string, string> = {};
 
   beforeAll(async () => {
-    t = await startTestApp([], { paymentGateway: gateway.asGateway(), storageGateway: new FakeStorage() });
+    t = await startTestApp([], { paymentGateway: gateway.asGateway(), storageGateway: new FakeStorage(), env: { RUN_WORKER: 'false' } });
     await new Promise<void>((resolve) => (t.app.getHttpServer() as Server).listen(0, resolve));
     checkout = checkoutApi(t);
     orders = t.app.get<OrderRepository>(ORDER_REPOSITORY);
@@ -68,6 +70,7 @@ describe('US-053 — A reserva vencida devolve o estoque', () => {
   beforeEach(async () => {
     gateway.reset();
     await t.prisma.outboxEvent.deleteMany();
+    await t.prisma.$executeRaw`DELETE FROM pgboss.job WHERE name = ${CANCEL_CHECKOUT_QUEUE}`;
     await wipeOrders(t.prisma);
     await t.prisma.$executeRaw`DELETE FROM idempotency_keys`;
     await t.prisma.cartItem.deleteMany();
@@ -98,7 +101,26 @@ describe('US-053 — A reserva vencida devolve o estoque', () => {
     return res.body;
   }
 
+  /** Os jobs de cancelamento de Checkout que foram para a fila de verdade (o worker está desligado: eles ficam lá). */
+  const cancelJobs = async () =>
+    (await t.prisma.$queryRaw<{ data: { orderId: string; checkoutId: string } }[]>`SELECT data FROM pgboss.job WHERE name = ${CANCEL_CHECKOUT_QUEUE}`).map((j) => j.data);
   const checkoutIdOf = async (orderId: string) => (await t.prisma.payment.findUniqueOrThrow({ where: { orderId } })).asaasCheckoutId;
+  /** Um pedido de um item só, já montado, para gravar direto no repositório. */
+  function draftOf(userId: string, sellerId: string, variantId: string, unitPriceCents: number): OrderDraft {
+    const address = { recipientName: 'Dani', zipCode: '01310100', street: 'Rua', number: '1', complement: null, district: 'Centro', city: 'São Paulo', state: 'SP' } as const;
+    const item = { variantId, productTitle: 'Peça', variantLabel: 'M / Preto', imageUrl: null, unitPriceCents, quantity: 1, totalCents: unitPriceCents };
+    const commission = Math.floor((unitPriceCents * 1200 + 5000) / 10000);
+    return {
+      userId,
+      address,
+      fingerprint: fingerprintOf([item], address),
+      sellerOrders: [{ sellerId, storeName: 'Loja', items: [item], itemsSubtotalCents: unitPriceCents, shippingCents: 0, commissionBps: 1200, commissionCents: commission, payoutAmountCents: unitPriceCents - commission }],
+      itemsTotalCents: unitPriceCents,
+      shippingTotalCents: 0,
+      grandTotalCents: unitPriceCents,
+      expiresAt: new Date(Date.now() + 900_000),
+    };
+  }
   const comFilaFalsa = () => {
     const queue = new RecordingQueue();
     const acordou = { vezes: 0 };
@@ -251,6 +273,86 @@ describe('US-053 — A reserva vencida devolve o estoque', () => {
     expect(await eventos()).toHaveLength(1);
   });
 
+  // Ponto do Revisor (T-047): o pedido do Asaas que falhou ao criar o Checkout (T-046) já soltou as reservas
+  // Dado: o Asaas fora do ar para a Dani, que tentou de novo e comprou; o pedido que falhou chega ao vencimento
+  // Quando: a expiração roda
+  // Então: ele expira em silêncio: sem fato OrderExpired (e sem e-mail de "pedido expirou" de um pedido que ela já substituiu)
+  // E: o pedido que ela pagou depois não é tocado
+  it('AC-167: o pedido que falhou ao criar o Checkout expira sem o fato OrderExpired @spec:AC-167', async () => {
+    await fillCart(t.prisma, dani.id, [{ variantId: v.p!, quantity: 1 }]);
+    gateway.onCreate = () => Promise.reject(new Error('Asaas caiu'));
+    expect((await checkout.start({ auth: dani.auth }, { addressId: daniAddress })).status).toBe(502);
+    gateway.onCreate = null;
+    const falho = await t.prisma.order.findFirstOrThrow({ where: { status: 'PAYMENT_FAILED' } });
+    expect(await reservationsOf(falho.id)).toEqual(['RELEASED']);
+    const novo = await pedido(dani, daniAddress, [[v.p!, 1]]);
+    await vencer(falho.id);
+    const { queue, acordou, expiracao } = comFilaFalsa();
+
+    expect(await expiracao.execute()).toBe(1);
+
+    expect(await statusOf(falho.id)).toBe('EXPIRED');
+    expect(await eventos()).toEqual([]);
+    expect(acordou.vezes).toBe(1);
+    expect(queue.sent).toEqual([]);
+    expect(await statusOf(novo.orderId)).toBe('PENDING_PAYMENT');
+    expect(await reservedOf(v.p!)).toBe(1);
+  });
+
+  // Ponto do Revisor (T-047): trava das variantes numa passada só
+  // Dado: a Dani com um pedido de uma variante, e outra transação (como a reserva de outro comprador) que trava a
+  //        de id MENOR e só depois pede a MAIOR
+  // Quando: a Dani refaz o pedido com a outra variante (o pedido antigo expira, soltando a sua), nas duas
+  //         combinações: antigo na maior e novo na menor, e o contrário
+  // Então: as duas se entendem, sem deadlock (40P01): a Dani trava as variantes soltas e as reservadas juntas, em
+  //        ordem de id, antes de mexer em qualquer uma
+  it('AC-163: ao substituir o pedido, as variantes soltas e as reservadas são travadas juntas, em ordem de id @spec:AC-163', async () => {
+    const [menor, maior] = [v.p!, v.m!].sort() as [string, string];
+    for (const [velha, nova] of [[maior, menor], [menor, maior]] as const) {
+      await wipeOrders(t.prisma);
+      await t.prisma.productVariant.updateMany({ data: { reserved: 0 } });
+      const antigo = await pedido(dani, daniAddress, [[velha, 1]]);
+      const preco = (await t.prisma.productVariant.findUniqueOrThrow({ where: { id: nova } })).priceCents;
+      let substituicao: Promise<unknown> = Promise.resolve();
+
+      await t.prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`SET LOCAL lock_timeout = '500ms'`;
+        await tx.$executeRaw`UPDATE product_variants SET stock = stock WHERE id = ${menor}::uuid`;
+        substituicao = orders.place(draftOf(dani.id, ana.sellerId, nova, preco));
+        await esperar(300);
+        // Se a Dani já tivesse travado a maior (em duas passadas, ou fora de ordem), esta linha esperaria por ela.
+        await tx.$executeRaw`UPDATE product_variants SET stock = stock WHERE id = ${maior}::uuid`;
+      });
+      const colocado = (await substituicao) as { superseded: { orderId: string }[] };
+
+      expect(colocado.superseded.map((o) => o.orderId), `${velha} -> ${nova}`).toEqual([antigo.orderId]);
+      expect(await statusOf(antigo.orderId)).toBe('EXPIRED');
+      expect(await reservedOf(velha)).toBe(0);
+      expect(await reservedOf(nova)).toBe(1);
+    }
+  });
+
+  // Dado: o pedido pendente da Dani é pago (a transação do pagamento já o travou) quando ela refaz o pedido
+  // Quando: o pagamento é confirmado
+  // Então: o pedido pago não é expirado nem solta o estoque (AC-168): quem chegou primeiro vence
+  it('AC-168: o pedido que acabou de ser pago não é substituído @spec:AC-168', async () => {
+    const antigo = await pedido(dani, daniAddress, [[v.p!, 2]]);
+    let substituicao: Promise<unknown> = Promise.resolve();
+
+    await t.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`UPDATE orders SET status = 'PAID', paid_at = now() WHERE id = ${antigo.orderId}::uuid`;
+      substituicao = orders.place(draftOf(dani.id, ana.sellerId, v.m!, 12000));
+      await esperar(300);
+    });
+    const colocado = (await substituicao) as { superseded: unknown[] };
+
+    expect(colocado.superseded).toEqual([]);
+    expect(await statusOf(antigo.orderId)).toBe('PAID');
+    expect(await reservationsOf(antigo.orderId)).toEqual(['ACTIVE']);
+    expect(await reservedOf(v.p!)).toBe(2);
+    expect(await reservedOf(v.m!)).toBe(1);
+  });
+
   // Dado: dois pedidos vencidos e a expiração de um deles falha (aqui, a outbox recusa o fato daquele pedido)
   // Quando: a rodada roda
   // Então: o outro expira normalmente, o que falhou continua pendente e entra na rodada seguinte
@@ -299,6 +401,8 @@ describe('US-053 — A reserva vencida devolve o estoque', () => {
     expect(await statusOf(comPagina.orderId)).toBe('EXPIRED');
     expect(await statusOf(semPagina.orderId)).toBe('EXPIRED');
     expect(await statusOf(vivo.orderId)).toBe('PENDING_PAYMENT');
+    // Os dois ainda seguravam estoque (cartão recusado, T-050): expiram com o fato na outbox.
+    expect((await eventos()).map((e) => e.aggregateId).sort()).toEqual([comPagina.orderId, semPagina.orderId].sort());
     expect(queue.sent.map((s) => (s.data as { orderId: string }).orderId)).toEqual([comPagina.orderId]);
     expect(await reservedOf(v.p!)).toBe(0);
     expect(await reservedOf(v.m!)).toBe(1);
@@ -350,18 +454,17 @@ describe('US-053 — A reserva vencida devolve o estoque', () => {
     expect(await reservedOf(v.p!)).toBe(0);
   });
 
-  // Dado: a API inteira, com o worker de verdade (pg-boss)
+  // Dado: a API inteira, com a fila de verdade (pg-boss; o worker fica desligado, o job espera na fila)
   // Quando: o job de expiração roda para um pedido vencido
-  // Então: o job de cancelamento percorre a fila real e o Asaas recebe o cancelamento
+  // Então: o job de cancelamento do Checkout dele está na fila real
   // E: as duas filas estão registradas, a de expiração agendada a cada minuto
-  it('AC-167: pela fila de verdade, o Checkout do pedido vencido é cancelado @spec:AC-167', async () => {
+  it('AC-167: pela fila de verdade, o Checkout do pedido vencido vai para o cancelamento @spec:AC-167', async () => {
     const vencido = await pedido(dani, daniAddress, [[v.p!, 1]]);
     await vencer(vencido.orderId);
 
     await t.app.get(ExpireOrdersUseCase).execute();
 
-    await waitFor(() => gateway.canceled.length === 1);
-    expect(gateway.canceled).toEqual([await checkoutIdOf(vencido.orderId)]);
+    expect(await cancelJobs()).toEqual([{ orderId: vencido.orderId, checkoutId: await checkoutIdOf(vencido.orderId) }]);
 
     const fila = new RecordingQueue();
     new ExpireOrdersJob(fila, t.app.get(ExpireOrdersUseCase)).onModuleInit();
@@ -398,7 +501,7 @@ describe('US-053 — A reserva vencida devolve o estoque', () => {
   // Sugestão do Revisor (T-045): o pedido pendente antigo não segura o estoque da própria pessoa
   // Dado: a Dani com um pedido pendente, que muda o carrinho e inicia o pagamento de novo
   // Então: o pedido novo nasce e o antigo expira na mesma hora, sem esperar os 15 minutos: só o novo segura estoque
-  // E: o Checkout do antigo vai para o cancelamento (pela fila de verdade)
+  // E: o Checkout do antigo vai para o cancelamento (na fila de verdade)
   it('AC-163: o pedido pendente anterior expira quando nasce um novo @spec:AC-163 @spec:AC-167', async () => {
     const antigo = await pedido(dani, daniAddress, [[v.p!, 1]]);
     const outra = await pedido(eva, evaAddress, [[v.p!, 1]]);
@@ -413,8 +516,7 @@ describe('US-053 — A reserva vencida devolve o estoque', () => {
     expect(await reservedOf(v.p!)).toBe(3);
     // O pedido substituído não é "pedido expirou" para ninguém: sem fato na outbox, nem e-mail de expiração.
     expect(await eventos()).toEqual([]);
-    await waitFor(() => gateway.canceled.length === 1);
-    expect(gateway.canceled).toEqual([await checkoutIdOf(antigo.orderId)]);
+    expect(await cancelJobs()).toEqual([{ orderId: antigo.orderId, checkoutId: await checkoutIdOf(antigo.orderId) }]);
   });
 
   // Dado: a última unidade reservada pelo pedido pendente da própria Dani
@@ -472,5 +574,30 @@ describe('US-053 — A reserva vencida devolve o estoque', () => {
     expect(await statusOf(antigo.orderId)).toBe('PENDING_PAYMENT');
     expect(await reservationsOf(antigo.orderId)).toEqual(['ACTIVE']);
     expect(await reservedOf(v.p!)).toBe(1);
+  });
+});
+
+describe('US-053 — O cancelamento do Checkout pela fila, com o worker de verdade', () => {
+  const asaas = new FakeCheckoutGateway();
+  let t: TestApp;
+
+  beforeAll(async () => {
+    // Sem env: o worker liga (o padrão), e o job de cancelamento é consumido pelo pg-boss de verdade.
+    t = await startTestApp([], { paymentGateway: asaas.asGateway() });
+  });
+
+  afterAll(async () => {
+    await t?.close();
+  });
+
+  // Dado: a API com o worker ligado
+  // Quando: um job de cancelamento de Checkout entra na fila
+  // Então: o mesmo processo o consome e o Asaas recebe o cancelamento
+  it('AC-167: o job de cancelamento percorre a fila real e cancela no Asaas @spec:AC-167', async () => {
+    await t.app.get<JobQueue>(JOB_QUEUE).send(CANCEL_CHECKOUT_QUEUE, { orderId: randomUUID(), checkoutId: 'chk_da_fila' });
+
+    await waitFor(() => asaas.canceled.length === 1);
+
+    expect(asaas.canceled).toEqual(['chk_da_fila']);
   });
 });

@@ -26,7 +26,7 @@ describe('US-051 — Clicar duas vezes nunca cobra duas vezes', () => {
   const v: Record<string, string> = {};
 
   beforeAll(async () => {
-    t = await startTestApp([], { paymentGateway: gateway.asGateway(), storageGateway: new FakeStorage() });
+    t = await startTestApp([], { paymentGateway: gateway.asGateway(), storageGateway: new FakeStorage(), env: { RUN_WORKER: 'false' } });
     await new Promise<void>((resolve) => (t.app.getHttpServer() as Server).listen(0, resolve));
     checkout = checkoutApi(t);
     vestidos = await createCategory(t.prisma, 'vestidos');

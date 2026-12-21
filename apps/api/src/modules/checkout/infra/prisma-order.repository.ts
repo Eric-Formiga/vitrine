@@ -101,8 +101,9 @@ export class PrismaOrderRepository implements OrderRepository {
 
   place(draft: OrderDraft): Promise<PlacedOrder> {
     return this.prisma.$transaction(async (tx) => {
-      // O pedido pendente anterior da pessoa solta o estoque antes: o pedido novo pode precisar dele.
-      const superseded = await supersedePending(tx, draft.userId);
+      // O pedido pendente anterior da pessoa solta o estoque antes: o pedido novo pode precisar dele. Todas as
+      // variantes envolvidas (as soltas e as reservadas) são travadas numa passada só, em ordem de id.
+      const superseded = await supersedePending(tx, draft);
       // Reserva antes de gastar o número: se não couber, nada foi escrito e a sequência não anda.
       await reserveStock(tx, draft);
       const [sequence] = await tx.$queryRaw<{ n: bigint }[]>`SELECT nextval('order_number_seq') AS n`;
@@ -164,9 +165,11 @@ export class PrismaOrderRepository implements OrderRepository {
         WHERE id = ${orderId}::uuid AND status IN ('PENDING_PAYMENT', 'PAYMENT_FAILED') AND reservation_expires_at <= now()
         RETURNING id`;
       if (!row) return null;
-      await releaseReservations(tx, orderId);
-      // O fato "pedido expirou" sai pela outbox, na mesma transação: sem a expiração, não há evento.
-      await appendOrderEvent(tx, 'OrderExpired', orderId);
+      const released = await releaseReservations(tx, orderId);
+      // O fato "pedido expirou" sai pela outbox, na mesma transação: sem a expiração, não há evento. Pedido que
+      // já não segurava estoque (o Asaas falhou ao criar o Checkout, T-046) expira em silêncio: a pessoa já foi
+      // avisada do erro e pode ter comprado de novo; um e-mail de "pedido expirou" a confundiria.
+      if (released > 0) await appendOrderEvent(tx, 'OrderExpired', orderId);
       return { orderId, checkoutId: await checkoutIdOf(tx, orderId) };
     });
   }
@@ -200,28 +203,45 @@ async function checkoutIdOf(tx: Tx, orderId: string): Promise<string | null> {
 
 /**
  * Quem começa um pedido novo deixa o pedido pendente anterior para trás (outro carrinho ou outro endereço: o
- * mesmo teria sido reaproveitado): ele expira e solta o estoque na mesma transação do pedido novo. A ordem de
- * travas é a de sempre: o pedido, as reservas dele e as variantes por id.
+ * mesmo teria sido reaproveitado): ele expira e solta o estoque na mesma transação do pedido novo.
+ *
+ * A ordem de travas é a de sempre (os pedidos, as reservas deles, as variantes por id), e as variantes são
+ * travadas todas de uma vez, as que o pedido antigo solta e as que o novo reserva, em ordem de id: em duas
+ * passadas, outro comprador na ordem contrária faria o Postgres derrubar um dos dois (deadlock, 40P01).
  */
-async function supersedePending(tx: Tx, userId: string): Promise<ExpiredOrder[]> {
-  const rows = await tx.$queryRaw<{ id: string }[]>`
+async function supersedePending(tx: Tx, draft: OrderDraft): Promise<ExpiredOrder[]> {
+  const pending = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM orders WHERE user_id = ${draft.userId}::uuid AND status = 'PENDING_PAYMENT' ORDER BY id FOR UPDATE`;
+  const held = pending.length === 0 ? [] : await tx.$queryRaw<{ variantId: string }[]>`
+    SELECT variant_id AS "variantId" FROM stock_reservations
+    WHERE order_id = ANY(${pending.map((o) => o.id)}::uuid[]) AND status = 'ACTIVE' ORDER BY variant_id FOR UPDATE`;
+  await lockVariants(tx, [...itemsOf(draft).map((item) => item.variantId), ...held.map((h) => h.variantId)]);
+
+  // O UPDATE condicional é quem decide: um pedido que foi pago no meio do caminho não é expirado nem solta estoque.
+  const expired = pending.length === 0 ? [] : await tx.$queryRaw<{ id: string }[]>`
     UPDATE orders SET status = 'EXPIRED', updated_at = now()
-    WHERE user_id = ${userId}::uuid AND status = 'PENDING_PAYMENT'
+    WHERE id = ANY(${pending.map((o) => o.id)}::uuid[]) AND status = 'PENDING_PAYMENT'
     RETURNING id`;
   const superseded: ExpiredOrder[] = [];
-  for (const { id } of rows.toSorted((a, b) => (a.id < b.id ? -1 : 1))) {
+  for (const { id } of expired.toSorted((a, b) => (a.id < b.id ? -1 : 1))) {
     await releaseReservations(tx, id);
     superseded.push({ orderId: id, checkoutId: await checkoutIdOf(tx, id) });
   }
   return superseded;
 }
 
+/** Trava as variantes, sem repetir, em ordem de id (a ordem de quem reserva e de quem solta). */
+async function lockVariants(tx: Tx, variantIds: readonly string[]): Promise<void> {
+  const ids = [...new Set(variantIds)].toSorted();
+  if (ids.length > 0) await tx.$executeRaw`SELECT 1 FROM product_variants WHERE id = ANY(${ids}::uuid[]) ORDER BY id FOR UPDATE`;
+}
+
 /**
  * Solta as reservas ativas do pedido: `reserved -= q` em cada variante, na mesma ordem de id da reserva
  * (sem deadlock com um checkout em andamento), e as reservas viram RELEASED. Só as ACTIVE: repetir não
- * solta duas vezes.
+ * solta duas vezes. Devolve quantas soltou (zero: o pedido já não segurava estoque).
  */
-async function releaseReservations(tx: Tx, orderId: string): Promise<void> {
+async function releaseReservations(tx: Tx, orderId: string): Promise<number> {
   const held = await tx.$queryRaw<{ variantId: string; quantity: number }[]>`
     SELECT variant_id AS "variantId", quantity FROM stock_reservations
     WHERE order_id = ${orderId}::uuid AND status = 'ACTIVE' ORDER BY variant_id FOR UPDATE`;
@@ -229,6 +249,7 @@ async function releaseReservations(tx: Tx, orderId: string): Promise<void> {
     await tx.$executeRaw`UPDATE product_variants SET reserved = reserved - ${quantity}, updated_at = now() WHERE id = ${variantId}::uuid`;
   }
   await tx.$executeRaw`UPDATE stock_reservations SET status = 'RELEASED' WHERE order_id = ${orderId}::uuid AND status = 'ACTIVE'`;
+  return held.length;
 }
 
 interface KeyRow {

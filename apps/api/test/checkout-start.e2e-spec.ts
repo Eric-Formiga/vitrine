@@ -38,7 +38,7 @@ describe('US-051 — O comprador transforma o carrinho num pedido', () => {
   const v: Record<string, string> = {};
 
   beforeAll(async () => {
-    t = await startTestApp([], { paymentGateway: gateway.asGateway(), storageGateway: storage });
+    t = await startTestApp([], { paymentGateway: gateway.asGateway(), storageGateway: storage, env: { RUN_WORKER: 'false' } });
     // Várias compras de verdade ao mesmo tempo: o servidor precisa estar ouvindo.
     await new Promise<void>((resolve) => (t.app.getHttpServer() as Server).listen(0, resolve));
     checkout = checkoutApi(t);
