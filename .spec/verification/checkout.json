@@ -1,11 +1,11 @@
 {
   "feature": "checkout",
-  "timestamp": "2026-12-21T00:52:51.659Z",
-  "gitRev": "ed97a77",
+  "timestamp": "2026-12-21T01:08:47.096Z",
+  "gitRev": "b0e2fb4",
   "command": "node scripts/spec-tests.mjs",
   "reporter": "vitest-json",
   "exitCode": 0,
-  "testsParsed": 508,
+  "testsParsed": 524,
   "results": {
     "AC-159": {
       "status": "pass",
@@ -32,9 +32,19 @@
       "testName": "US-051 — Clicar duas vezes nunca cobra duas vezes AC-163: pedido pendente igual é reaproveitado @spec:AC-163 @spec:US-051 AC-163: pedido pendente igual é reaproveitado @spec:AC-163 @spec:US-051",
       "method": "vitest-json"
     },
+    "AC-164": {
+      "status": "pass",
+      "testName": "US-052 — O comprador acompanha o pedido, e o Asaas fora do ar não prende o estoque AC-164: o Asaas fora do ar é 502, o pedido PAYMENT_FAILED e o estoque solto @spec:AC-164 @spec:US-051 AC-164: o Asaas fora do ar é 502, o pedido PAYMENT_FAILED e o estoque solto @spec:AC-164 @spec:US-051",
+      "method": "vitest-json"
+    },
     "AC-165": {
       "status": "pass",
       "testName": "US-051 — O comprador transforma o carrinho num pedido AC-165: sem login é 401 @spec:AC-165 AC-165: sem login é 401 @spec:AC-165",
+      "method": "vitest-json"
+    },
+    "AC-166": {
+      "status": "pass",
+      "testName": "US-052 — O comprador acompanha o pedido, e o Asaas fora do ar não prende o estoque AC-166: a situação do pedido, com a página de pagamento enquanto ela vale @spec:AC-166 @spec:US-052 AC-166: a situação do pedido, com a página de pagamento enquanto ela vale @spec:AC-166 @spec:US-052",
       "method": "vitest-json"
     }
   },

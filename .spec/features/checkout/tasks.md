@@ -46,7 +46,7 @@
     - A migração foi renomeada para depois da `create_notifications`, que entrou antes na `main` (sugestão do Revisor).
     - **Prova por mutação:** 21 defeitos injetados, 21 pegos (dois reforços de teste no caminho).
 
-## T-046 — Falha do Asaas, situação do pedido e a porta completa [pendente]
+## T-046 — Falha do Asaas, situação do pedido e a porta completa [concluida]
 - Refs: AC-164, US-052, AC-166
 - Arquivos: apps/api/src/modules/payments/application/payment-gateway.port.ts, apps/api/src/modules/payments/infra/asaas/asaas.gateway.ts, apps/api/test/support/asaas-sandbox.ts, apps/api/src/modules/checkout/checkout.module.ts, apps/api/src/modules/checkout/application/start-checkout.use-case.ts, apps/api/src/modules/checkout/application/order-status.use-case.ts, apps/api/src/modules/checkout/infra/prisma-order.repository.ts, apps/api/src/modules/checkout/http/checkout.dto.ts, apps/api/src/modules/checkout/http/checkout.controller.ts, apps/api/test/checkout-status.e2e-spec.ts, packages/api-client/openapi.json, packages/api-client/src/schema.d.ts, docs/API.md
 - Notas:
