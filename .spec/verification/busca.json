@@ -1,7 +1,7 @@
 {
   "feature": "busca",
-  "timestamp": "2026-12-21T00:44:28.838Z",
-  "gitRev": "f9c13d0",
+  "timestamp": "2026-12-21T00:49:38.006Z",
+  "gitRev": "fa52669",
   "command": "node scripts/spec-tests.mjs",
   "reporter": "vitest-json",
   "exitCode": 0,

@@ -1,7 +1,7 @@
 {
   "feature": "checkout",
-  "timestamp": "2026-12-21T00:44:29.029Z",
-  "gitRev": "f9c13d0",
+  "timestamp": "2026-12-21T00:49:38.197Z",
+  "gitRev": "fa52669",
   "command": "node scripts/spec-tests.mjs",
   "reporter": "vitest-json",
   "exitCode": 0,

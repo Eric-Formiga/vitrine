@@ -39,6 +39,7 @@
 - Arquivos: apps/api/src/modules/checkout/application/confirm-payment.use-case.ts, apps/api/src/modules/checkout/application/refund-late-payment.use-case.ts, apps/api/src/modules/checkout/checkout.module.ts, apps/api/src/modules/checkout/infra/prisma-order.repository.ts, apps/api/test/checkout-late-payment.e2e-spec.ts
 - Notas:
   - **Depende da T-050.** **Passa pelo revisor:** dinheiro.
+  - Sugestão do Revisor (T-052): o e-mail do Pix devolvido lê o valor e a data do pagamento de novo a cada tentativa; se mudarem, o corpo muda com a mesma `Idempotency-Key` e o Resend recusa (409) por 24 horas. Congelar o valor e a data no evento `LatePaymentRefunded` (ou numa linha própria) e ler de lá. De quebra, mover o comentário do AC-179 para cima do `EMAIL_RETRY` em `send-order-emails.use-case.ts`.
   - O estorno vai num job (`checkout.refund-late-payment`), com as tentativas da fila: o webhook responde rápido e o Asaas pode demorar a liberar o estorno (visto no spike).
 
 ## T-052 — E-mails do pedido [concluida]
