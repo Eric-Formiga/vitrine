@@ -1,12 +1,22 @@
 {
   "feature": "confirmacao",
-  "timestamp": "2026-12-21T01:08:51.031Z",
-  "gitRev": "b0e2fb4",
+  "timestamp": "2026-12-21T01:07:11.492Z",
+  "gitRev": "10f05b6",
   "command": "node scripts/spec-tests.mjs",
   "reporter": "vitest-json",
   "exitCode": 0,
-  "testsParsed": 524,
+  "testsParsed": 513,
   "results": {
+    "AC-176": {
+      "status": "pass",
+      "testName": "US-057 — Os fatos saem uma vez, nem que o servidor caia AC-176: o evento nasce e morre com a transação de quem o causa @spec:AC-176 @spec:US-057 AC-176: o evento nasce e morre com a transação de quem o causa @spec:AC-176 @spec:US-057",
+      "method": "vitest-json"
+    },
+    "AC-177": {
+      "status": "pass",
+      "testName": "US-057 — Os fatos saem uma vez, nem que o servidor caia AC-177: publica na ordem e marca publicado @spec:AC-177 AC-177: publica na ordem e marca publicado @spec:AC-177",
+      "method": "vitest-json"
+    },
     "AC-178": {
       "status": "pass",
       "testName": "modelos de e-mail @spec:AC-178 todo e-mail sai com assunto, HTML e uma versão em texto sem marcação @spec:AC-178 todo e-mail sai com assunto, HTML e uma versão em texto sem marcação",

@@ -17,7 +17,7 @@
   Status: pendente | em-andamento | concluida
     (atalho: `onp-spec tarefa <feature> <T-xxx> <status>`)
 
-## T-049 — Outbox e relay [pendente]
+## T-049 — Outbox e relay [concluida]
 - Refs: US-057, AC-176, AC-177
 - Arquivos: apps/api/prisma/schema.prisma, apps/api/prisma/migrations, apps/api/src/app.module.ts, apps/api/src/shared/outbox/outbox.module.ts, apps/api/src/shared/outbox/outbox.ts, apps/api/src/shared/outbox/outbox-relay.ts, apps/api/src/shared/queue/job-queue.port.ts, apps/api/src/shared/queue/pg-boss.job-queue.ts, apps/api/test/outbox-relay.e2e-spec.ts
 - Notas:
