@@ -4,10 +4,15 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "development": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
   },
   "scripts": {
-    "dev": "email dev --dir src/previews --port 3001",
+    "build": "tsc -p tsconfig.build.json",
+    "preview": "email dev --dir src/previews --port 3001",
     "lint": "eslint --config ../config/eslint.config.mjs src",
     "typecheck": "tsc --noEmit"
   },

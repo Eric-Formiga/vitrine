@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatDate, formatDateTime, formatMoney } from './format';
+import { formatDate, formatDateTime, formatMoney } from './format.js';
 import {
   latePaymentRefundedEmail,
   orderExpiredEmail,
   orderPaidBuyerEmail,
   orderPaidSellerEmail,
   type Email,
-} from './index';
-import { sampleBuyer, sampleExpired, sampleRefunded, sampleSeller } from './samples';
+} from './index.js';
+import { sampleBuyer, sampleExpired, sampleRefunded, sampleSeller } from './samples.js';
 
 // O Intl põe um espaço sem quebra entre "R$" e o número, e o React separa trechos do mesmo
 // parágrafo com comentários; nos testes ficam espaço comum e texto corrido.

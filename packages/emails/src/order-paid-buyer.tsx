@@ -1,10 +1,10 @@
 import { Hr } from '@react-email/components';
 
-import { StoreSummary, TotalRow } from './items';
-import { formatDate, formatDateTime } from './format';
-import { Layout, Paragraph, styles } from './layout';
-import { renderEmail } from './render-email';
-import type { Email, OrderPaidBuyerData } from './types';
+import { StoreSummary, TotalRow } from './items.js';
+import { formatDate, formatDateTime } from './format.js';
+import { Layout, Paragraph, styles } from './layout.js';
+import { renderEmail } from './render-email.js';
+import type { Email, OrderPaidBuyerData } from './types.js';
 
 export function OrderPaidBuyer({
   buyerName,

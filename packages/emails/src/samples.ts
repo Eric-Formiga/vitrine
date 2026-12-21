@@ -5,7 +5,7 @@ import type {
   OrderPaidBuyerData,
   OrderPaidSellerData,
   StoreOrderData,
-} from './types';
+} from './types.js';
 
 const SITE = 'https://vitrine.example.com';
 

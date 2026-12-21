@@ -1,8 +1,8 @@
-import { StoreSummary } from './items';
-import { formatDate, formatDateTime } from './format';
-import { Layout, Paragraph } from './layout';
-import { renderEmail } from './render-email';
-import type { Email, OrderPaidSellerData } from './types';
+import { StoreSummary } from './items.js';
+import { formatDate, formatDateTime } from './format.js';
+import { Layout, Paragraph } from './layout.js';
+import { renderEmail } from './render-email.js';
+import type { Email, OrderPaidSellerData } from './types.js';
 
 export function OrderPaidSeller({ orderCode, orderUrl, paidAt, store }: OrderPaidSellerData) {
   const shipBy = formatDate(store.shipBy);

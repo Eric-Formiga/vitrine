@@ -47,6 +47,10 @@ const envSchema = z.object({
   // pedidos conta cada visitante à parte; sem ele, o site inteiro dividiria o mesmo limite.
   // Opcional: sem a variável, o cabeçalho x-visitor-ip é sempre ignorado.
   SITE_API_KEY: z.string().min(32).max(255).optional(),
+  // Resend (feature confirmacao): sem a chave, os e-mails vão para o log (ConsoleMailer).
+  RESEND_API_KEY: z.string().startsWith('re_').optional(),
+  // Remetente. Sem domínio próprio, o de testes do Resend só entrega para o e-mail da conta (ASM-059).
+  EMAIL_FROM: z.string().min(3).default('Vitrine <onboarding@resend.dev>'),
   // Quantos proxies de confiança há entre a internet e a API (Railway: 1). Com 0, o cabeçalho
   // X-Forwarded-For é ignorado e o IP é o de quem abriu a conexão; atrás de um proxy isso faria
   // todo mundo parecer o mesmo IP. Com n, o IP vem do X-Forwarded-For, contando n proxies a partir do último.
