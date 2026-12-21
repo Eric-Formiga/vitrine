@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 
 import { OutboxRelay } from '../../../shared/outbox/outbox-relay.js';
@@ -15,6 +17,15 @@ import { REFUND_LATE_PAYMENT_QUEUE, type RefundLatePaymentJobData } from './refu
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Avisos de cartão recusado no Checkout do Asaas. */
 const REFUSAL_EVENTS = new Set(['PAYMENT_CREDIT_CARD_CAPTURE_REFUSED', 'PAYMENT_REPROVED_BY_RISK_ANALYSIS']);
+
+/** Um UUID sempre igual para o mesmo nome (no formato da versão 5): o id do job no pg-boss. */
+export function stableJobId(name: string): string {
+  const hash = createHash('sha1').update(`vitrine:${name}`).digest();
+  hash[6] = (hash[6]! & 0x0f) | 0x50;
+  hash[8] = (hash[8]! & 0x3f) | 0x80;
+  const hex = hash.subarray(0, 16).toString('hex');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
 
 function confirmedPayment(payment: Payment): ConfirmedPayment | null {
   if (payment.status !== 'CONFIRMED' && payment.status !== 'RECEIVED') return null;
@@ -75,7 +86,8 @@ export class ConfirmPaymentUseCase implements OnModuleInit {
    */
   private async refund(orderId: string, payment: ConfirmedPayment, reason: RefundLatePaymentJobData['reason'], why: string): Promise<void> {
     const job: RefundLatePaymentJobData = { orderId, asaasPaymentId: payment.asaasPaymentId, reason };
-    await this.queue.send(REFUND_LATE_PAYMENT_QUEUE, job);
+    // Um job por cobrança (sugestão do Revisor): avisos repetidos não criam estornos que correm juntos.
+    await this.queue.send(REFUND_LATE_PAYMENT_QUEUE, job, { id: stableJobId(`refund:${payment.asaasPaymentId}`) });
     this.logger.warn({ orderId, paymentId: payment.asaasPaymentId, amountCents: payment.amountCents, reason, msg: `ALERTA: ${why}; estorno enfileirado` });
   }
 }

@@ -68,7 +68,7 @@ export class PrismaPaymentConfirmationRepository implements PaymentConfirmationR
     return changed > 0;
   }
 
-  async recordRefund({ orderId, asaasPaymentId, amountCents, reason, refundedAt }: RecordedRefund): Promise<boolean> {
+  async recordRefund({ orderId, asaasPaymentId, amountCents, reason, refundedAt }: RecordedRefund): Promise<'recorded' | 'already' | 'no-payment'> {
     return this.prisma.$transaction(async (tx) => {
       // O pedido primeiro, como em toda mudança de pedido; o UPDATE condicional decide quem grava: só o primeiro.
       await tx.$executeRaw`SELECT 1 FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
@@ -79,9 +79,9 @@ export class PrismaPaymentConfirmationRepository implements PaymentConfirmationR
           updated_at = now()
         WHERE order_id = ${orderId}::uuid AND status <> 'REFUNDED'
         RETURNING id`;
-      if (!row) return false;
+      if (!row) return (await tx.payment.count({ where: { orderId } })) > 0 ? 'already' : 'no-payment';
       await appendOrderEvent(tx, 'LatePaymentRefunded', orderId);
-      return true;
+      return 'recorded';
     });
   }
 

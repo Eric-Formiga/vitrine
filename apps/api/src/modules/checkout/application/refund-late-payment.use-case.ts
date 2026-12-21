@@ -53,11 +53,18 @@ export class RefundLatePaymentUseCase {
     }
     // Estorno parcial anterior (ou uma tentativa que o Asaas aceitou mas não chegamos a gravar): só o que falta.
     const remaining = payment.amountCents - payment.refundedAmountCents;
-    if (!alreadyRefunded && remaining > 0) {
-      await this.gateway.refund({ paymentId: asaasPaymentId, amountCents: remaining, description: DESCRIPTION[reason] });
+    const current = !alreadyRefunded && remaining > 0
+      ? await this.gateway.refund({ paymentId: asaasPaymentId, amountCents: remaining, description: DESCRIPTION[reason] })
+      : payment;
+    // A conta do Asaas pode exigir autorizar "ações críticas": o estorno existe, mas o dinheiro só sai depois.
+    if (current.refunds.some((r) => r.status === 'AWAITING_AUTHORIZATION')) {
+      this.logger.error({ orderId, asaasPaymentId, msg: 'ALERTA: autorizar o estorno no painel do Asaas; o dinheiro só sai depois' });
     }
     const recorded = await this.payments.recordRefund({ orderId, asaasPaymentId, amountCents: payment.amountCents, reason, refundedAt: new Date() });
-    if (recorded) this.relay.wake();
+    if (recorded === 'recorded') this.relay.wake();
+    if (recorded === 'no-payment') {
+      this.logger.error({ orderId, asaasPaymentId, msg: 'ALERTA: estorno feito, mas o pedido não tem registro de pagamento: nada gravado e nenhum e-mail' });
+    }
     this.logger.log({ orderId, asaasPaymentId, reason, amountCents: payment.amountCents, recorded, msg: 'pagamento estornado' });
   }
 }

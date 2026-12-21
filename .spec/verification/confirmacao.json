@@ -1,11 +1,11 @@
 {
   "feature": "confirmacao",
-  "timestamp": "2026-12-21T01:39:47.027Z",
-  "gitRev": "adf7c97",
+  "timestamp": "2026-12-21T01:45:47.471Z",
+  "gitRev": "b875680",
   "command": "node scripts/spec-tests.mjs",
   "reporter": "vitest-json",
   "exitCode": 0,
-  "testsParsed": 555,
+  "testsParsed": 568,
   "results": {
     "AC-172": {
       "status": "pass",
@@ -20,6 +20,11 @@
     "AC-174": {
       "status": "pass",
       "testName": "US-055 e US-060 — O pagamento confirmado vira pedido pago, e o comprador o vê AC-174: cartão recusado, e depois pago no mesmo link @spec:AC-174 AC-174: cartão recusado, e depois pago no mesmo link @spec:AC-174",
+      "method": "vitest-json"
+    },
+    "AC-175": {
+      "status": "pass",
+      "testName": "US-056 — Pix pago tarde volta para quem pagou AC-175: o Pix pago depois da expiração é estornado por inteiro @spec:AC-175 @spec:US-056 AC-175: o Pix pago depois da expiração é estornado por inteiro @spec:AC-175 @spec:US-056",
       "method": "vitest-json"
     },
     "AC-176": {

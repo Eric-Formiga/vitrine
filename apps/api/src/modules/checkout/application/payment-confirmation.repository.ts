@@ -37,7 +37,8 @@ export interface PaymentConfirmationRepository {
    * `LatePaymentRefunded` na outbox, na mesma transação. O pedido fica como está. Devolve falso quando já
    * estava gravado (repetição) ou o pedido não tem pagamento: nada muda e nenhum fato novo sai.
    */
-  recordRefund(refund: RecordedRefund): Promise<boolean>;
+  /** `recorded` agora; `already` gravado antes (repetição); `no-payment` o pedido não tem linha em payments. */
+  recordRefund(refund: RecordedRefund): Promise<'recorded' | 'already' | 'no-payment'>;
 }
 
 export const PAYMENT_CONFIRMATION_REPOSITORY = Symbol('PAYMENT_CONFIRMATION_REPOSITORY');
