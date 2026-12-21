@@ -1595,6 +1595,34 @@ export interface components {
              * @description A página de pagamento, só enquanto ela vale (aguardando o pagamento e dentro da reserva); senão, nulo.
              */
             checkoutUrl: string | null;
+            /**
+             * Format: date-time
+             * @description Quando o pagamento foi confirmado; nulo antes disso.
+             */
+            paidAt: string | null;
+            /** @description O total do pedido (itens + fretes), em centavos. */
+            totalCents: number;
+            /** @description O que foi comprado de cada loja, com o frete e o prazo de envio. Só depois de pago; antes, nulo. */
+            stores: {
+                storeName: string;
+                items: {
+                    title: string;
+                    /** @description Ex.: "M / Preto". */
+                    variantLabel: string;
+                    /** Format: uri */
+                    imageUrl: string | null;
+                    quantity: number;
+                    unitPriceCents: number;
+                    totalCents: number;
+                }[];
+                subtotalCents: number;
+                shippingCents: number;
+                /**
+                 * Format: date-time
+                 * @description Até quando a loja despacha (3 dias úteis depois do pagamento).
+                 */
+                shipDeadlineAt: string | null;
+            }[] | null;
         };
         Me: {
             /** Format: uuid */

@@ -229,6 +229,10 @@ describe('US-052 — O comprador acompanha o pedido, e o Asaas fora do ar não p
       status: 'PENDING_PAYMENT',
       expiresAt: criado.body.expiresAt,
       checkoutUrl: criado.body.checkoutUrl,
+      paidAt: null,
+      totalCents: (await t.prisma.order.findUniqueOrThrow({ where: { id: criado.body.orderId } })).grandTotalCents,
+      // Antes de pagar, nada dos sub-pedidos (AC-182).
+      stores: null,
     });
     expect(res.headers['cache-control']).toBe('no-store');
   });

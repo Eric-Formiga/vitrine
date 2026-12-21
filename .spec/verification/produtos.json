@@ -1,11 +1,11 @@
 {
   "feature": "produtos",
-  "timestamp": "2026-12-21T01:20:48.029Z",
-  "gitRev": "162cce1",
+  "timestamp": "2026-12-21T01:39:50.977Z",
+  "gitRev": "adf7c97",
   "command": "node scripts/spec-tests.mjs",
   "reporter": "vitest-json",
   "exitCode": 0,
-  "testsParsed": 534,
+  "testsParsed": 555,
   "results": {
     "AC-060": {
       "status": "pass",

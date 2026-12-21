@@ -44,6 +44,29 @@ export const orderStatusSchema = z
       .describe('PENDING_PAYMENT aguardando; PAID pago; PAYMENT_FAILED o pagamento não saiu; EXPIRED a reserva venceu sem pagamento. COMPLETED e CANCELED vêm depois de pago.'),
     expiresAt: z.iso.datetime().describe('Quando a reserva do estoque vence.'),
     checkoutUrl: z.url().nullable().describe('A página de pagamento, só enquanto ela vale (aguardando o pagamento e dentro da reserva); senão, nulo.'),
+    paidAt: z.iso.datetime().nullable().describe('Quando o pagamento foi confirmado; nulo antes disso.'),
+    totalCents: z.number().int().describe('O total do pedido (itens + fretes), em centavos.'),
+    stores: z
+      .array(
+        z.object({
+          storeName: z.string(),
+          items: z.array(
+            z.object({
+              title: z.string(),
+              variantLabel: z.string().describe('Ex.: "M / Preto".'),
+              imageUrl: z.url().nullable(),
+              quantity: z.number().int(),
+              unitPriceCents: z.number().int(),
+              totalCents: z.number().int(),
+            }),
+          ),
+          subtotalCents: z.number().int(),
+          shippingCents: z.number().int(),
+          shipDeadlineAt: z.iso.datetime().nullable().describe('Até quando a loja despacha (3 dias úteis depois do pagamento).'),
+        }),
+      )
+      .nullable()
+      .describe('O que foi comprado de cada loja, com o frete e o prazo de envio. Só depois de pago; antes, nulo.'),
   })
   .meta({ id: 'OrderStatus' });
 
@@ -56,5 +79,9 @@ export function toOrderStatusResponse(view: OrderStatusView): OrderStatusRespons
     status: view.status,
     expiresAt: view.expiresAt.toISOString(),
     checkoutUrl: view.checkoutUrl,
+    paidAt: view.paidAt?.toISOString() ?? null,
+    totalCents: view.totalCents,
+    stores:
+      view.stores?.map((store) => ({ ...store, shipDeadlineAt: store.shipDeadlineAt?.toISOString() ?? null })) ?? null,
   };
 }

@@ -1,25 +1,25 @@
 {
   "feature": "confirmacao",
-  "timestamp": "2026-12-21T01:20:43.406Z",
-  "gitRev": "162cce1",
+  "timestamp": "2026-12-21T01:39:47.027Z",
+  "gitRev": "adf7c97",
   "command": "node scripts/spec-tests.mjs",
   "reporter": "vitest-json",
   "exitCode": 0,
-  "testsParsed": 534,
+  "testsParsed": 555,
   "results": {
     "AC-172": {
       "status": "pass",
-      "testName": "US-055 — O pagamento confirmado vira pedido pago AC-172: pedido pago pelo aviso do Asaas @spec:AC-172 @spec:US-055 AC-172: pedido pago pelo aviso do Asaas @spec:AC-172 @spec:US-055",
+      "testName": "US-055 e US-060 — O pagamento confirmado vira pedido pago, e o comprador o vê AC-172: pedido pago pelo aviso do Asaas @spec:AC-172 @spec:US-055 AC-172: pedido pago pelo aviso do Asaas @spec:AC-172 @spec:US-055",
       "method": "vitest-json"
     },
     "AC-173": {
       "status": "pass",
-      "testName": "US-055 — O pagamento confirmado vira pedido pago AC-173: aviso repetido, fora de ordem ou mentiroso não muda nada @spec:AC-173 AC-173: aviso repetido, fora de ordem ou mentiroso não muda nada @spec:AC-173",
+      "testName": "US-055 e US-060 — O pagamento confirmado vira pedido pago, e o comprador o vê AC-173: aviso repetido, fora de ordem ou mentiroso não muda nada @spec:AC-173 AC-173: aviso repetido, fora de ordem ou mentiroso não muda nada @spec:AC-173",
       "method": "vitest-json"
     },
     "AC-174": {
       "status": "pass",
-      "testName": "US-055 — O pagamento confirmado vira pedido pago AC-174: cartão recusado, e depois pago no mesmo link @spec:AC-174 AC-174: cartão recusado, e depois pago no mesmo link @spec:AC-174",
+      "testName": "US-055 e US-060 — O pagamento confirmado vira pedido pago, e o comprador o vê AC-174: cartão recusado, e depois pago no mesmo link @spec:AC-174 AC-174: cartão recusado, e depois pago no mesmo link @spec:AC-174",
       "method": "vitest-json"
     },
     "AC-176": {
@@ -50,6 +50,11 @@
     "AC-181": {
       "status": "pass",
       "testName": "US-059 — Sem vender o que não existe, com muita gente AC-181: 50 compras ao mesmo tempo pela última unidade @spec:AC-181 @spec:US-059 AC-181: 50 compras ao mesmo tempo pela última unidade @spec:AC-181 @spec:US-059",
+      "method": "vitest-json"
+    },
+    "AC-182": {
+      "status": "pass",
+      "testName": "US-055 e US-060 — O pagamento confirmado vira pedido pago, e o comprador o vê AC-182: a situação do pedido pago traz o que veio de cada loja @spec:AC-182 @spec:US-060 AC-182: a situação do pedido pago traz o que veio de cada loja @spec:AC-182 @spec:US-060",
       "method": "vitest-json"
     }
   },

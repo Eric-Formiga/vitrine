@@ -177,7 +177,25 @@ export class PrismaOrderRepository implements OrderRepository {
   async statusOf(userId: string, orderId: string): Promise<OrderStatusSnapshot | null> {
     const order = await this.prisma.order.findFirst({
       where: { id: orderId, userId },
-      select: { id: true, number: true, status: true, reservationExpiresAt: true, payment: { select: { checkoutUrl: true } } },
+      select: {
+        id: true,
+        number: true,
+        status: true,
+        reservationExpiresAt: true,
+        paidAt: true,
+        grandTotalCents: true,
+        payment: { select: { checkoutUrl: true } },
+        sellerOrders: {
+          orderBy: { createdAt: 'asc' },
+          select: {
+            itemsSubtotalCents: true,
+            shippingCents: true,
+            shipDeadlineAt: true,
+            seller: { select: { storeName: true } },
+            items: { orderBy: { productTitle: 'asc' }, select: { productTitle: true, variantLabel: true, imageUrl: true, quantity: true, unitPriceCents: true, totalCents: true } },
+          },
+        },
+      },
     });
     if (!order) return null;
     return {
@@ -186,6 +204,15 @@ export class PrismaOrderRepository implements OrderRepository {
       status: order.status,
       reservationExpiresAt: order.reservationExpiresAt,
       checkoutUrl: order.payment?.checkoutUrl ?? null,
+      paidAt: order.paidAt,
+      grandTotalCents: order.grandTotalCents,
+      stores: order.sellerOrders.map((so) => ({
+        storeName: so.seller.storeName,
+        items: so.items.map(({ productTitle, ...item }) => ({ title: productTitle, ...item })),
+        subtotalCents: so.itemsSubtotalCents,
+        shippingCents: so.shippingCents,
+        shipDeadlineAt: so.shipDeadlineAt,
+      })),
     };
   }
 }
