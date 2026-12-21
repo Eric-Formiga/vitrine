@@ -24,3 +24,11 @@ allowBuilds:
 peerDependencyRules:
   allowedVersions:
     openapi-typescript>typescript: '6'
+
+# Correções de segurança em dependências de desenvolvimento, dentro da mesma versão maior
+# (pnpm audit, 21/12/2026): vite (servidor de desenvolvimento exposto, via vitest) e effect
+# (ReDoS, via prisma). glob e minimatch pedem versão maior nova e ficam para quando
+# testcontainers e @nestjs/cli as adotarem.
+overrides:
+  'vite@>=8.3.0 <8.3.7': ^8.3.7
+  'effect@<3.22.1': ^3.22.1
