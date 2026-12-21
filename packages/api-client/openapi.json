@@ -6526,6 +6526,101 @@
             "description": "A página de pagamento, só enquanto ela vale (aguardando o pagamento e dentro da reserva); senão, nulo.",
             "type": "string",
             "format": "uri"
+          },
+          "paidAt": {
+            "nullable": true,
+            "description": "Quando o pagamento foi confirmado; nulo antes disso.",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "totalCents": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "O total do pedido (itens + fretes), em centavos."
+          },
+          "stores": {
+            "nullable": true,
+            "description": "O que foi comprado de cada loja, com o frete e o prazo de envio. Só depois de pago; antes, nulo.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "storeName": {
+                  "type": "string"
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string"
+                      },
+                      "variantLabel": {
+                        "type": "string",
+                        "description": "Ex.: \"M / Preto\"."
+                      },
+                      "imageUrl": {
+                        "nullable": true,
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      "quantity": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "unitPriceCents": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "totalCents": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "variantLabel",
+                      "imageUrl",
+                      "quantity",
+                      "unitPriceCents",
+                      "totalCents"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "subtotalCents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "shippingCents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "shipDeadlineAt": {
+                  "nullable": true,
+                  "description": "Até quando a loja despacha (3 dias úteis depois do pagamento).",
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                }
+              },
+              "required": [
+                "storeName",
+                "items",
+                "subtotalCents",
+                "shippingCents",
+                "shipDeadlineAt"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -6533,7 +6628,10 @@
           "number",
           "status",
           "expiresAt",
-          "checkoutUrl"
+          "checkoutUrl",
+          "paidAt",
+          "totalCents",
+          "stores"
         ],
         "additionalProperties": false
       },

@@ -93,3 +93,4 @@
 - Arquivos: apps/api/src/modules/checkout/application/order-status.use-case.ts, apps/api/src/modules/checkout/http/checkout.dto.ts, apps/api/src/modules/checkout/infra/prisma-order.repository.ts, apps/api/test/checkout-status.e2e-spec.ts, packages/api-client/openapi.json, packages/api-client/src/schema.d.ts, apps/web/components/order-status.tsx, apps/web/components/order-status.spec.tsx
 - Notas:
   - **Depende da T-050 e da T-048.** A parte do site entra na branch de integração das telas.
+  - Feito assim: a parte da API entra pela `main`; a tela (`order-status.tsx`) entra na branch de integração das telas, com o teste no navegador. **Prova por mutação** na API: 2 defeitos (sub-pedidos antes de pagar, sem o prazo), os 2 pegos.

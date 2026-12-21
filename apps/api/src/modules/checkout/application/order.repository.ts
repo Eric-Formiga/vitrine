@@ -88,6 +88,19 @@ export interface OrderStatusSnapshot {
   reservationExpiresAt: Date;
   /** A página de pagamento gravada, se o pedido chegou a ter uma. */
   checkoutUrl: string | null;
+  paidAt: Date | null;
+  grandTotalCents: number;
+  /** O que cada loja vende no pedido, como foi comprado. */
+  stores: PaidStoreOrder[];
+}
+
+export interface PaidStoreOrder {
+  storeName: string;
+  items: { title: string; variantLabel: string; imageUrl: string | null; quantity: number; unitPriceCents: number; totalCents: number }[];
+  subtotalCents: number;
+  shippingCents: number;
+  /** Último instante para a loja despachar; nulo antes do pagamento. */
+  shipDeadlineAt: Date | null;
 }
 
 export const ORDER_REPOSITORY = Symbol('ORDER_REPOSITORY');

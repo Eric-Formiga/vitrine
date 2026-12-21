@@ -11,7 +11,7 @@ import { createAddress, fillCart, setShipping, wipeOrders } from './support/chec
 import { createCategory, createStore, insertListedProduct } from './support/product-test-kit.js';
 import { FakeStorage } from './support/storage-test-kit.js';
 
-describe('US-055 — O pagamento confirmado vira pedido pago', () => {
+describe('US-055 e US-060 — O pagamento confirmado vira pedido pago, e o comprador o vê', () => {
   let t: TestApp;
   const asaas = new FakeAsaas();
   let dani: TestPerson;
@@ -142,6 +142,42 @@ describe('US-055 — O pagamento confirmado vira pedido pago', () => {
     await pay(segundo.id, segundo.total, 'PAYMENT_RECEIVED', { id: 'pay_sem_reserva' });
     expect((await orderOf(segundo.id)).status).toBe('PAYMENT_FAILED');
     expect(await stockOf(v.saia!)).toEqual({ stock: 3, reserved: 0 });
+  });
+
+  // Dado: um pedido pago com duas lojas
+  // Quando: o comprador consulta a situação
+  // Então: além da situação, os sub-pedidos por loja com os itens, o frete e o prazo de envio
+  // E: o carrinho aparece vazio no site
+  it('AC-182: a situação do pedido pago traz o que veio de cada loja @spec:AC-182 @spec:US-060', async () => {
+    const { id, total } = await placeOrder();
+    await pay(id, total);
+
+    const res = await request(t.app.getHttpServer()).get(`/v1/checkout/${id}/status`).set('authorization', dani.auth);
+
+    expect(res.status).toBe(200);
+    const pedido = await orderOf(id);
+    const prazo = shipDeadline(pedido.paidAt!).toISOString();
+    expect(res.body).toMatchObject({ status: 'PAID', paidAt: pedido.paidAt!.toISOString(), totalCents: total, checkoutUrl: null });
+    expect(res.body.stores).toEqual([
+      {
+        storeName: 'Loja Ana',
+        items: [{ title: expect.any(String), variantLabel: 'M / Preto', imageUrl: expect.stringMatching('^https://'), quantity: 1, unitPriceCents: 10000, totalCents: 10000 }],
+        subtotalCents: 10000,
+        shippingCents: 1590,
+        shipDeadlineAt: prazo,
+      },
+      {
+        storeName: 'Loja Bruno',
+        items: [{ title: expect.any(String), variantLabel: 'P / Preto', imageUrl: expect.stringMatching('^https://'), quantity: 2, unitPriceCents: 5000, totalCents: 10000 }],
+        subtotalCents: 10000,
+        shippingCents: 2000,
+        shipDeadlineAt: prazo,
+      },
+    ]);
+    expect(JSON.stringify(res.body)).not.toMatch(/Rua|01310|zipCode|street/);
+
+    const carrinho = await request(t.app.getHttpServer()).get('/v1/cart').set('authorization', dani.auth);
+    expect(carrinho.body).toMatchObject({ itemCount: 0, groups: [] });
   });
 
   // Dado: um pedido PENDING_PAYMENT dentro do prazo
