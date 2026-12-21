@@ -82,7 +82,7 @@ Como dona da Vitrine, quero que nenhum aviso de pedido pago se perca, mesmo se o
 
 - **Dado** um pedido sendo marcado como pago
 - **Quando** a transação grava a mudança, ou falha no meio
-- **Então** o evento `OrderPaid` (com o pedido e as lojas) é gravado em `outbox_events` na mesma transação: se a transação falhar, não há evento; se der certo, há exatamente um
+- **Então** o evento `OrderPaid` (com o id do pedido; quem o recebe lê as lojas do banco) é gravado em `outbox_events` na mesma transação: se a transação falhar, não há evento; se der certo, há exatamente um
 - **E** o mesmo vale para `OrderExpired` (na expiração) e para `LatePaymentRefunded`
 
 #### AC-177 — Relay da outbox

@@ -9,6 +9,7 @@ import { AddressesModule } from './modules/addresses/addresses.module.js';
 import { CartModule } from './modules/cart/cart.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { CheckoutModule } from './modules/checkout/checkout.module.js';
+import { OutboxModule } from './shared/outbox/outbox.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
 import { MediaModule } from './modules/media/media.module.js';
@@ -48,6 +49,7 @@ export class AppModule {
         RateLimitModule,
         AuditModule,
         QueueModule,
+        OutboxModule,
         StorefrontCacheModule,
         HealthModule,
         IdentityModule.forRoot({ clerkGateway }),

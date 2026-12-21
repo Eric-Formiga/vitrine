@@ -66,6 +66,7 @@
   - Sugestão do Revisor (T-044): liberar as reservas travando as variantes na mesma ordem de id da reserva, para não haver deadlock com um checkout em andamento.
   - Sugestão do Revisor (T-045): quando o carrinho muda, o pedido pendente antigo da mesma pessoa segura o estoque até vencer (com 1 unidade, ela recebe OUT_OF_STOCK pela própria reserva). Liberar o pendente anterior da mesma pessoa ao criar um pedido novo.
   - Sugestão do Revisor (T-046): travar na mesma ordem do `releaseReservations` (pedido, reservas, variantes por id).
+  - A outbox já existe (T-049): ao expirar, gravar o `OrderExpired` com `appendOrderEvent(tx, 'OrderExpired', orderId)` na mesma transação e, depois do commit, `OutboxRelay.wake()`. Arquivos a mais: os de `apps/api/src/shared/outbox`, só para usar.
   - O cancelamento no Asaas vai num job próprio (`checkout.cancel-checkout`), com as novas tentativas da fila: a falha do Asaas não segura a expiração.
 
 ## T-048 — Site: checkout e confirmação [pendente]

@@ -10,7 +10,7 @@ import { PgBoss } from 'pg-boss';
 
 import { ENV } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
-import type { JobQueue, WorkOptions } from './job-queue.port.js';
+import type { JobQueue, SendOptions, WorkOptions } from './job-queue.port.js';
 
 const RETRY_START_MS = 5_000;
 const SHUTDOWN_TIMEOUT_MS = 30_000;
@@ -44,9 +44,9 @@ export class PgBossJobQueue implements JobQueue, OnApplicationBootstrap, BeforeA
     this.schedules.set(queue, cron);
   }
 
-  async send(queue: string, data: object): Promise<string | null> {
+  async send(queue: string, data: object, options?: SendOptions): Promise<string | null> {
     await this.ensureQueue(queue);
-    return this.boss.send(queue, data);
+    return options?.id ? this.boss.send(queue, data, { id: options.id }) : this.boss.send(queue, data);
   }
 
   isReady(): boolean {
