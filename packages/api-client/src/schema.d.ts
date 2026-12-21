@@ -585,6 +585,26 @@ export interface paths {
         patch: operations["AddressesController_update"];
         trace?: never;
     };
+    "/v1/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Iniciar o pagamento
+         * @description Confere o carrinho da conta, reserva o estoque por 15 minutos e cria o pedido, com um sub-pedido por loja, preços, frete e endereço congelados. Devolve a página de pagamento do Asaas (Pix e cartão). Recusas: 422 CART_EMPTY, OWN_PRODUCT (item da própria loja) e SHIPPING_UNAVAILABLE (loja sem frete para o CEP); 409 PRICE_CHANGED, OUT_OF_STOCK e ITEM_UNAVAILABLE, com os itens afetados; 404 ADDRESS_NOT_FOUND. Em nenhuma recusa o pedido nasce ou o estoque é reservado.
+         */
+        post: operations["CheckoutController_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/search/suggestions": {
         parameters: {
             query?: never;
@@ -1511,6 +1531,29 @@ export interface components {
             /** Format: uuid */
             id: string;
             stock: number;
+        };
+        StartCheckout: {
+            /**
+             * Format: uuid
+             * @description Um endereço da própria pessoa (/v1/me/addresses).
+             */
+            addressId: string;
+        };
+        StartedCheckout: {
+            /** Format: uuid */
+            orderId: string;
+            /** @description O número legível do pedido, ex.: VT-000123. */
+            number: string;
+            /**
+             * Format: uri
+             * @description A página de pagamento do Asaas (Pix ou cartão): para onde levar a pessoa.
+             */
+            checkoutUrl: string;
+            /**
+             * Format: date-time
+             * @description Quando a reserva do estoque vence (15 minutos).
+             */
+            expiresAt: string;
         };
         Me: {
             /** Format: uuid */
@@ -3542,6 +3585,75 @@ export interface operations {
             };
             /** @description Não encontrado (inclusive para quem não tem o papel exigido) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CheckoutController_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartCheckout"];
+            };
+        };
+        responses: {
+            /** @description Pedido criado, aguardando o pagamento */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartedCheckout"];
+                };
+            };
+            /** @description Entrada inválida (VALIDATION_FAILED, com a lista de campos em errors) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description É preciso entrar (token ausente, inválido ou vencido) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Não encontrado (inclusive para quem não tem o papel exigido) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflito com o que já existe */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description A regra de negócio não permite */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

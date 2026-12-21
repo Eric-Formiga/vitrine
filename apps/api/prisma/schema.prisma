@@ -27,10 +27,12 @@ model User {
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
 
-  auditLogs AuditLog[]
-  seller    Seller?
-  cart      Cart?
-  addresses Address[]
+  auditLogs       AuditLog[]
+  seller          Seller?
+  cart            Cart?
+  addresses       Address[]
+  orders          Order[]
+  idempotencyKeys IdempotencyKey[]
 
   @@map("users")
 }
@@ -122,6 +124,7 @@ model Seller {
   products     Product[]
   variants     ProductVariant[]
   uploads      Upload[]
+  sellerOrders SellerOrder[]
 
   @@index([status, appliedAt])
   @@map("sellers")
@@ -164,22 +167,22 @@ enum ProductCondition {
 // `version` sobe a cada escrita e vira o ETag; o If-Match evita que uma aba sobrescreva
 // a outra (ASM-026). `min_price_cents` acompanha a variante ativa mais barata.
 model Product {
-  id               String           @id @default(uuid(7)) @db.Uuid
-  sellerId         String           @map("seller_id") @db.Uuid
-  categoryId       String           @map("category_id") @db.Uuid
+  id               String                   @id @default(uuid(7)) @db.Uuid
+  sellerId         String                   @map("seller_id") @db.Uuid
+  categoryId       String                   @map("category_id") @db.Uuid
   title            String
   slug             String
-  description      String           @default("")
+  description      String                   @default("")
   condition        ProductCondition
-  status           ProductStatus    @default(DRAFT)
-  version          Int              @default(1)
-  minPriceCents    Int?             @map("min_price_cents")
-  publishedAt      DateTime?        @map("published_at")
-  suspendedAt      DateTime?        @map("suspended_at")
-  suspensionReason String?          @map("suspension_reason")
-  archivedAt       DateTime?        @map("archived_at")
-  createdAt        DateTime         @default(now()) @map("created_at")
-  updatedAt        DateTime         @updatedAt @map("updated_at")
+  status           ProductStatus            @default(DRAFT)
+  version          Int                      @default(1)
+  minPriceCents    Int?                     @map("min_price_cents")
+  publishedAt      DateTime?                @map("published_at")
+  suspendedAt      DateTime?                @map("suspended_at")
+  suspensionReason String?                  @map("suspension_reason")
+  archivedAt       DateTime?                @map("archived_at")
+  createdAt        DateTime                 @default(now()) @map("created_at")
+  updatedAt        DateTime                 @updatedAt @map("updated_at")
   // Texto de busca (título A, categoria e loja B, descrição C), mantido por gatilhos no banco
   // (migração add_search_vector_to_products, ASM-040). A aplicação só lê.
   searchVector     Unsupported("tsvector")? @map("search_vector")
@@ -217,20 +220,22 @@ model ProductVariant {
   priceCents     Int       @map("price_cents")
   compareAtCents Int?      @map("compare_at_cents")
   stock          Int       @default(0)
-  // Reservado por checkouts em andamento (Fase 2); por ora, sempre 0.
+  // Reservado por pedidos aguardando pagamento (feature checkout). Só muda por UPDATE condicional.
   reserved       Int       @default(0)
   weightGrams    Int       @map("weight_grams")
   archivedAt     DateTime? @map("archived_at")
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
-  product   Product    @relation(fields: [productId], references: [id], onDelete: Restrict)
-  seller    Seller     @relation(fields: [sellerId], references: [id], onDelete: Restrict)
-  cartItems CartItem[]
+  product      Product            @relation(fields: [productId], references: [id], onDelete: Restrict)
+  seller       Seller             @relation(fields: [sellerId], references: [id], onDelete: Restrict)
+  cartItems    CartItem[]
+  orderItems   OrderItem[]
+  reservations StockReservation[]
 
   @@unique([productId, size, color])
-  @@index([colorFamily])
   @@unique([sellerId, sku], map: "product_variants_seller_id_sku_active_key", where: raw("archived_at IS NULL"))
+  @@index([colorFamily])
   @@map("product_variants")
 }
 
@@ -360,7 +365,198 @@ model Address {
 
   user User @relation(fields: [userId], references: [id], onDelete: Restrict)
 
-  @@index([userId, createdAt(sort: Desc)])
   @@unique([userId], map: "addresses_user_id_default_key", where: raw("is_default"))
+  @@index([userId, createdAt(sort: Desc)])
   @@map("addresses")
+}
+
+// ── Pedidos (feature checkout) ───────────────────────────────────────────────────────────────
+// Os valores são centavos inteiros e os CHECKs (valores, totais que fecham, quantidades) vivem
+// só na migração, onde o Prisma não os enxerga.
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  PAYMENT_FAILED
+  EXPIRED
+  COMPLETED
+  CANCELED
+}
+
+enum SellerOrderStatus {
+  AWAITING_PAYMENT
+  AWAITING_SHIPMENT
+  SHIPPED
+  DELIVERED
+  RETURN_IN_PROGRESS
+  REFUNDED
+  COMPLETED
+  CANCELED
+}
+
+enum ReservationStatus {
+  ACTIVE
+  COMMITTED
+  RELEASED
+}
+
+enum PaymentStatus {
+  PENDING
+  CONFIRMED
+  RECEIVED
+  REFUNDED
+  EXPIRED
+  CANCELED
+}
+
+enum PaymentBillingType {
+  PIX
+  CREDIT_CARD
+}
+
+// O pedido do comprador: um por compra, com o endereço e os totais congelados (RN-5, RN-7).
+// `number` é o `VT-000123` da sequência `order_number_seq`; uma transação desfeita pode deixar um
+// número pulado (ASM-051). A chave de idempotência fica em `idempotency_keys`, por pessoa.
+model Order {
+  id                   String      @id @default(uuid(7)) @db.Uuid
+  number               String      @unique
+  userId               String      @map("user_id") @db.Uuid
+  status               OrderStatus @default(PENDING_PAYMENT)
+  /// Cópia do endereço no momento da compra: editar ou apagar o endereço não muda o pedido.
+  shippingAddress      Json        @map("shipping_address")
+  itemsTotalCents      Int         @map("items_total_cents")
+  shippingTotalCents   Int         @map("shipping_total_cents")
+  discountTotalCents   Int         @default(0) @map("discount_total_cents")
+  grandTotalCents      Int         @map("grand_total_cents")
+  reservationExpiresAt DateTime    @map("reservation_expires_at")
+  paidAt               DateTime?   @map("paid_at")
+  canceledAt           DateTime?   @map("canceled_at")
+  createdAt            DateTime    @default(now()) @map("created_at")
+  updatedAt            DateTime    @updatedAt @map("updated_at")
+
+  user         User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  sellerOrders SellerOrder[]
+  reservations StockReservation[]
+  payment      Payment?
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("orders")
+}
+
+// A parte de cada loja no pedido, com o frete e a comissão congelados (ASM-052): a comissão é
+// sobre o subtotal dos itens, o frete não paga comissão.
+model SellerOrder {
+  id                    String            @id @default(uuid(7)) @db.Uuid
+  orderId               String            @map("order_id") @db.Uuid
+  sellerId              String            @map("seller_id") @db.Uuid
+  status                SellerOrderStatus @default(AWAITING_PAYMENT)
+  itemsSubtotalCents    Int               @map("items_subtotal_cents")
+  shippingCents         Int               @map("shipping_cents")
+  sellerDiscountCents   Int               @default(0) @map("seller_discount_cents")
+  platformDiscountCents Int               @default(0) @map("platform_discount_cents")
+  commissionBps         Int               @map("commission_bps")
+  commissionCents       Int               @map("commission_cents")
+  /// O repasse: subtotal - desconto da loja - comissão + frete.
+  payoutAmountCents     Int               @map("payout_amount_cents")
+  trackingCode          String?           @map("tracking_code")
+  carrier               String?
+  shippedAt             DateTime?         @map("shipped_at")
+  deliveredAt           DateTime?         @map("delivered_at")
+  shipDeadlineAt        DateTime?         @map("ship_deadline_at")
+  payoutEligibleAt      DateTime?         @map("payout_eligible_at")
+  createdAt             DateTime          @default(now()) @map("created_at")
+  updatedAt             DateTime          @updatedAt @map("updated_at")
+
+  order  Order       @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  seller Seller      @relation(fields: [sellerId], references: [id], onDelete: Restrict)
+  items  OrderItem[]
+
+  @@unique([orderId, sellerId])
+  @@index([sellerId, status, createdAt(sort: Desc)])
+  @@index([status, payoutEligibleAt])
+  @@map("seller_orders")
+}
+
+// O item como foi comprado: título, variação, foto e preço congelados (RN-5).
+model OrderItem {
+  id               String  @id @default(uuid(7)) @db.Uuid
+  sellerOrderId    String  @map("seller_order_id") @db.Uuid
+  variantId        String  @map("variant_id") @db.Uuid
+  productTitle     String  @map("product_title")
+  /// Ex.: "M / Preto".
+  variantLabel     String  @map("variant_label")
+  imageUrl         String? @map("image_url")
+  unitPriceCents   Int     @map("unit_price_cents")
+  quantity         Int
+  totalCents       Int     @map("total_cents")
+  refundedQuantity Int     @default(0) @map("refunded_quantity")
+
+  sellerOrder SellerOrder    @relation(fields: [sellerOrderId], references: [id], onDelete: Restrict)
+  variant     ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@unique([sellerOrderId, variantId])
+  @@index([variantId])
+  @@map("order_items")
+}
+
+// O estoque separado para o pedido até ele ser pago (COMMITTED) ou vencer (RELEASED, RN-6).
+model StockReservation {
+  id        String            @id @default(uuid(7)) @db.Uuid
+  orderId   String            @map("order_id") @db.Uuid
+  variantId String            @map("variant_id") @db.Uuid
+  quantity  Int
+  status    ReservationStatus @default(ACTIVE)
+  expiresAt DateTime          @map("expires_at")
+  createdAt DateTime          @default(now()) @map("created_at")
+
+  order   Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, variantId])
+  @@index([status, expiresAt])
+  @@index([variantId])
+  @@map("stock_reservations")
+}
+
+// O pagamento do pedido no Checkout hospedado do Asaas. `billing_type` só é conhecido quando a
+// pessoa paga (o Checkout aceita Pix e cartão), e `asaas_payment_id`, idem. `checkout_url` é a
+// página de pagamento, que a repetição do pedido devolve de novo.
+model Payment {
+  id                  String              @id @default(uuid(7)) @db.Uuid
+  orderId             String              @unique @map("order_id") @db.Uuid
+  asaasCheckoutId     String              @unique @map("asaas_checkout_id")
+  asaasPaymentId      String?             @unique @map("asaas_payment_id")
+  checkoutUrl         String              @map("checkout_url")
+  status              PaymentStatus       @default(PENDING)
+  billingType         PaymentBillingType? @map("billing_type")
+  amountCents         Int                 @map("amount_cents")
+  netAmountCents      Int?                @map("net_amount_cents")
+  amountRefundedCents Int                 @default(0) @map("amount_refunded_cents")
+  confirmedAt         DateTime?           @map("confirmed_at")
+  receivedAt          DateTime?           @map("received_at")
+  estimatedCreditDate DateTime?           @map("estimated_credit_date") @db.Date
+  createdAt           DateTime            @default(now()) @map("created_at")
+  updatedAt           DateTime            @updatedAt @map("updated_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@map("payments")
+}
+
+// Chave de idempotência do checkout, por pessoa, por 24 horas (ASM-053). Nasce aqui; quem a usa
+// é a T-045.
+model IdempotencyKey {
+  userId      String   @map("user_id") @db.Uuid
+  key         String
+  requestHash String   @map("request_hash")
+  response    Json?
+  statusCode  Int?     @map("status_code")
+  expiresAt   DateTime @map("expires_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, key])
+  @@index([expiresAt])
+  @@map("idempotency_keys")
 }
