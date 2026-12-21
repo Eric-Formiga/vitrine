@@ -6,10 +6,12 @@ packages:
 # - @swc/core usa o binário pré-compilado da plataforma; não precisa do postinstall
 # - prisma e @prisma/engines baixam o motor de migrações; precisam
 # - cpu-features, protobufjs e ssh2 vêm do Testcontainers e não são usados
+# - esbuild (vem do react-email, só na pré-visualização) usa o binário pré-compilado da plataforma; o postinstall só confere
 # - @scarf/scarf vem do swagger-ui-dist e só envia telemetria de instalação
 allowBuilds:
   '@scarf/scarf': false
   '@swc/core': false
+  esbuild: false
   '@prisma/engines': true
   prisma: true
   cpu-features: false
