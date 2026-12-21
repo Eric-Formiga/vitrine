@@ -61,11 +61,16 @@ export class RefundLatePaymentUseCase {
       this.logger.error({ orderId, asaasPaymentId, msg: 'ALERTA: autorizar o estorno no painel do Asaas; o dinheiro só sai depois' });
     }
     const recorded = await this.payments.recordRefund({ orderId, asaasPaymentId, amountCents: payment.amountCents, reason, refundedAt: new Date() });
+    this.afterRecord(orderId, asaasPaymentId, recorded);
+    this.logger.log({ orderId, asaasPaymentId, reason, amountCents: payment.amountCents, recorded, msg: 'pagamento estornado' });
+  }
+
+  /** Depois de gravar: acorda o relay, ou avisa que não havia onde gravar. */
+  private afterRecord(orderId: string, asaasPaymentId: string, recorded: 'recorded' | 'already' | 'no-payment'): void {
     if (recorded === 'recorded') this.relay.wake();
     if (recorded === 'no-payment') {
       this.logger.error({ orderId, asaasPaymentId, msg: 'ALERTA: estorno feito, mas o pedido não tem registro de pagamento: nada gravado e nenhum e-mail' });
     }
-    this.logger.log({ orderId, asaasPaymentId, reason, amountCents: payment.amountCents, recorded, msg: 'pagamento estornado' });
   }
 }
 
