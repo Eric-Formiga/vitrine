@@ -41,7 +41,7 @@
   - **Depende da T-050.** **Passa pelo revisor:** dinheiro.
   - O estorno vai num job (`checkout.refund-late-payment`), com as tentativas da fila: o webhook responde rápido e o Asaas pode demorar a liberar o estorno (visto no spike).
 
-## T-052 — E-mails do pedido [pendente]
+## T-052 — E-mails do pedido [em-andamento]
 - Refs: US-058, AC-178, AC-179, AC-180
 - Arquivos: packages/emails/package.json, packages/emails/tsconfig.json, packages/emails/src/index.ts, packages/emails/src/layout.tsx, packages/emails/src/order-paid-buyer.tsx, packages/emails/src/order-paid-seller.tsx, packages/emails/src/order-expired.tsx, packages/emails/src/late-payment-refunded.tsx, packages/emails/src/format.ts, packages/emails/src/emails.spec.tsx, apps/api/package.json, apps/api/src/app.module.ts, apps/api/src/config/env.ts, apps/api/src/modules/notifications/notifications.module.ts, apps/api/src/modules/notifications/application/mailer.port.ts, apps/api/src/modules/notifications/application/send-order-emails.use-case.ts, apps/api/src/modules/notifications/infra/resend.mailer.ts, apps/api/src/modules/notifications/infra/console.mailer.ts, apps/api/src/modules/notifications/infra/prisma-notification.repository.ts, apps/api/test/notifications.e2e-spec.ts, .env.example, pnpm-lock.yaml, vitest.config.ts
 - Notas:
