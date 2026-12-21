@@ -8,6 +8,7 @@ import { ExpireOrdersJob, ExpireOrdersUseCase } from './application/expire-order
 import { ConfirmPaymentUseCase } from './application/confirm-payment.use-case.js';
 import { OrderStatusUseCase } from './application/order-status.use-case.js';
 import { PAYMENT_CONFIRMATION_REPOSITORY } from './application/payment-confirmation.repository.js';
+import { RefundLatePaymentJob, RefundLatePaymentUseCase } from './application/refund-late-payment.use-case.js';
 import { StartCheckoutUseCase } from './application/start-checkout.use-case.js';
 import { CheckoutController } from './http/checkout.controller.js';
 import { PrismaCheckoutReader, PrismaIdempotencyStore, PrismaOrderRepository } from './infra/prisma-order.repository.js';
@@ -30,6 +31,8 @@ function siteUrlOf(env: Env): string | null {
     ExpireOrdersJob,
     CancelCheckoutUseCase,
     CancelCheckoutJob,
+    RefundLatePaymentUseCase,
+    RefundLatePaymentJob,
     ConfirmPaymentUseCase,
     { provide: PAYMENT_CONFIRMATION_REPOSITORY, useClass: PrismaPaymentConfirmationRepository },
     { provide: CHECKOUT_READER, useClass: PrismaCheckoutReader },

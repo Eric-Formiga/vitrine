@@ -4,6 +4,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 
 import { MAILER, type Mailer, type OutgoingEmail } from '../src/modules/notifications/application/mailer.port.js';
+import { NOTIFICATION_REPOSITORY, type NotificationRepository } from '../src/modules/notifications/application/notification.repository.js';
 import { SendOrderEmailsUseCase } from '../src/modules/notifications/application/send-order-emails.use-case.js';
 import { ConsoleMailer } from '../src/modules/notifications/infra/console.mailer.js';
 import { createPerson, startTestApp, type TestApp, type TestPerson } from './support/admin-test-kit.js';
@@ -150,11 +151,44 @@ describe('US-058 — Comprador e lojas recebem os e-mails', () => {
     expect(sent()[0]!.subject).toBe('Pagamento não concluído');
     expect(sent()[0]!.text).toContain('/carrinho');
 
-    await t.prisma.payment.update({ where: { orderId }, data: { status: 'REFUNDED', amountRefundedCents: 26580 } });
+    // Sem o estorno gravado no pagamento (valor, data e motivo), não há o que contar: nenhum e-mail.
+    await emails.execute('LatePaymentRefunded', { eventId: randomUUID(), orderId });
+    expect(sent()).toHaveLength(1);
+
+    const refundedAt = new Date('2026-12-21T15:30:00.000Z');
+    await t.prisma.payment.update({
+      where: { orderId },
+      data: { status: 'REFUNDED', amountRefundedCents: 26580, refundedAt, refundReason: 'LATE_PAYMENT' },
+    });
     await emails.execute('LatePaymentRefunded', { eventId: randomUUID(), orderId });
     const devolvido = sent()[1]!;
     expect(devolvido.to).toBe(await emailOf(dani.id));
     expect(devolvido.text).toMatch(/R\$\s265,80/);
     expect(devolvido.text).toContain('reserva');
+  });
+
+  // Sugestão do Revisor (T-052): o e-mail do Pix devolvido lê os dados congelados no estorno
+  // Dado: o estorno gravado, e o pagamento mexido depois (um RECEIVED atrasado muda o updated_at)
+  // Quando: o e-mail é montado de novo (nova tentativa do mesmo evento)
+  // Então: o corpo é idêntico: o Resend recusaria um corpo diferente para a mesma chave de idempotência
+  // E: o motivo conta o que aconteceu (valor diferente do pedido, não "chegou tarde")
+  it('AC-175: o e-mail do estorno sai igual em toda tentativa e conta o motivo certo @spec:AC-175', async () => {
+    const orderId = await placeOrder();
+    await t.prisma.payment.update({
+      where: { orderId },
+      data: { status: 'REFUNDED', amountRefundedCents: 26580, refundedAt: new Date('2026-12-21T15:30:00.000Z'), refundReason: 'AMOUNT_MISMATCH' },
+    });
+    const eventId = randomUUID();
+    await emails.execute('LatePaymentRefunded', { eventId, orderId });
+    const primeiro = sent().at(-1)!;
+
+    await t.prisma.$executeRaw`UPDATE payments SET updated_at = now() + interval '1 hour' WHERE order_id = ${orderId}::uuid`;
+    const lido = await t.app.get<NotificationRepository>(NOTIFICATION_REPOSITORY).latePaymentRefunded(orderId);
+
+    expect(lido!.data.refundedAt).toEqual(new Date('2026-12-21T15:30:00.000Z'));
+    expect(lido!.data.amountCents).toBe(26580);
+    expect(primeiro.text).toContain('valor pago foi diferente');
+    expect(primeiro.text).not.toContain('reserva');
+    expect(primeiro.text).toContain('21/12/2026');
   });
 });

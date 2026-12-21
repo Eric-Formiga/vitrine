@@ -2,7 +2,12 @@ import { Injectable } from '@nestjs/common';
 
 import { appendOrderEvent, type OutboxTransaction } from '../../../shared/outbox/outbox.js';
 import { PrismaService } from '../../../shared/prisma/prisma.service.js';
-import type { ConfirmedPayment, ConfirmOutcome, PaymentConfirmationRepository } from '../application/payment-confirmation.repository.js';
+import type {
+  ConfirmedPayment,
+  ConfirmOutcome,
+  PaymentConfirmationRepository,
+  RecordedRefund,
+} from '../application/payment-confirmation.repository.js';
 
 interface LockedOrder {
   status: string;
@@ -61,6 +66,23 @@ export class PrismaPaymentConfirmationRepository implements PaymentConfirmationR
       UPDATE orders SET status = 'PAYMENT_FAILED', updated_at = now()
       WHERE id = ${orderId}::uuid AND status = 'PENDING_PAYMENT' AND reservation_expires_at > now()`;
     return changed > 0;
+  }
+
+  async recordRefund({ orderId, asaasPaymentId, amountCents, reason, refundedAt }: RecordedRefund): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      // O pedido primeiro, como em toda mudança de pedido; o UPDATE condicional decide quem grava: só o primeiro.
+      await tx.$executeRaw`SELECT 1 FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
+      const [row] = await tx.$queryRaw<{ id: string }[]>`
+        UPDATE payments SET
+          status = 'REFUNDED', asaas_payment_id = COALESCE(asaas_payment_id, ${asaasPaymentId}),
+          amount_refunded_cents = ${amountCents}, refunded_at = ${refundedAt}, refund_reason = ${reason}::"PaymentRefundReason",
+          updated_at = now()
+        WHERE order_id = ${orderId}::uuid AND status <> 'REFUNDED'
+        RETURNING id`;
+      if (!row) return false;
+      await appendOrderEvent(tx, 'LatePaymentRefunded', orderId);
+      return true;
+    });
   }
 
   /** Baixa o estoque e o reservado de cada variante, na ordem de id, e confirma as reservas. */

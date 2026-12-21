@@ -10,16 +10,34 @@ export interface ConfirmedPayment {
 /**
  * - `paid`: o pedido virou pago agora (estoque baixado, carrinho limpo, `OrderPaid` na outbox);
  * - `already-paid`: já estava pago (aviso repetido ou o RECEIVED depois do CONFIRMED): só o pagamento é atualizado;
- * - `amount-mismatch`: o valor pago difere do total: nada muda;
- * - `late`: o pedido não pode mais ser pago (expirado, ou sem reserva ativa): o reembolso é da T-051;
+ * - `amount-mismatch`: o valor pago difere do total: o pedido não muda e o pagamento é estornado (T-051);
+ * - `late`: o pedido não pode mais ser pago (expirado, ou sem reserva ativa): o pagamento é estornado (T-051);
  * - `not-found`: nenhum pedido com essa referência.
  */
 export type ConfirmOutcome = 'paid' | 'already-paid' | 'amount-mismatch' | 'late' | 'not-found';
+
+/** Por que o pagamento é devolvido sem pagar o pedido (AC-175 e o valor diferente do total). */
+export type RefundReason = 'LATE_PAYMENT' | 'AMOUNT_MISMATCH';
+
+export interface RecordedRefund {
+  orderId: string;
+  asaasPaymentId: string;
+  /** O que foi estornado, em centavos. */
+  amountCents: number;
+  reason: RefundReason;
+  refundedAt: Date;
+}
 
 export interface PaymentConfirmationRepository {
   confirm(orderId: string, payment: ConfirmedPayment, paidAt: Date, shipDeadlineAt: Date): Promise<ConfirmOutcome>;
   /** Cartão recusado (AC-174): PENDING_PAYMENT vira PAYMENT_FAILED, com as reservas mantidas. */
   markRefused(orderId: string): Promise<boolean>;
+  /**
+   * AC-175: grava o estorno no pagamento (REFUNDED, o valor, a data e o motivo, uma vez só) e o fato
+   * `LatePaymentRefunded` na outbox, na mesma transação. O pedido fica como está. Devolve falso quando já
+   * estava gravado (repetição) ou o pedido não tem pagamento: nada muda e nenhum fato novo sai.
+   */
+  recordRefund(refund: RecordedRefund): Promise<boolean>;
 }
 
 export const PAYMENT_CONFIRMATION_REPOSITORY = Symbol('PAYMENT_CONFIRMATION_REPOSITORY');

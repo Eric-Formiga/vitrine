@@ -8,7 +8,11 @@ import type { NotificationRepository, OrderPaidMessages, Recipient } from '../ap
 import type { LatePaymentRefundedData, OrderExpiredData } from '@vitrine/emails';
 
 const LOCAL_SITE = 'http://localhost:3000';
-const LATE_PIX_REASON = 'o pagamento chegou depois que a reserva dos itens tinha vencido';
+/** O motivo que o e-mail do estorno conta, por motivo gravado no pagamento. */
+const REFUND_REASON_TEXT = {
+  LATE_PAYMENT: 'o pagamento chegou depois que a reserva dos itens tinha vencido',
+  AMOUNT_MISMATCH: 'o valor pago foi diferente do valor do pedido',
+} as const;
 
 const PAID_ORDER = {
   id: true,
@@ -85,15 +89,30 @@ export class PrismaNotificationRepository implements NotificationRepository {
     return { email: order.user.email, data: { buyerName: order.user.name ?? 'cliente', orderCode: order.number, cartUrl: this.site('/carrinho'), totalCents: order.grandTotalCents } };
   }
 
+  // O valor, a data e o motivo do estorno são os gravados no pagamento na hora em que ele saiu (T-051): o e-mail
+  // sai igual a cada nova tentativa, e a chave de idempotência do Resend não recusa um corpo diferente.
   async latePaymentRefunded(orderId: string): Promise<Recipient<LatePaymentRefundedData> | null> {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
-      select: { id: true, number: true, user: { select: { email: true, name: true, deletedAt: true } }, payment: { select: { amountRefundedCents: true, updatedAt: true } } },
+      select: {
+        id: true,
+        number: true,
+        user: { select: { email: true, name: true, deletedAt: true } },
+        payment: { select: { amountRefundedCents: true, refundedAt: true, refundReason: true } },
+      },
     });
-    if (!order?.payment || order.user.deletedAt) return null;
+    const refund = order?.payment;
+    if (!order || !refund?.refundedAt || !refund.refundReason || order.user.deletedAt) return null;
     return {
       email: order.user.email,
-      data: { buyerName: order.user.name ?? 'cliente', orderCode: order.number, orderUrl: this.orderUrl(order.id), amountCents: order.payment.amountRefundedCents, reason: LATE_PIX_REASON, refundedAt: order.payment.updatedAt },
+      data: {
+        buyerName: order.user.name ?? 'cliente',
+        orderCode: order.number,
+        orderUrl: this.orderUrl(order.id),
+        amountCents: refund.amountRefundedCents,
+        reason: REFUND_REASON_TEXT[refund.refundReason],
+        refundedAt: refund.refundedAt,
+      },
     };
   }
 

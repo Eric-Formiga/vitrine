@@ -35,9 +35,9 @@ export class PgBossJobQueue implements JobQueue, OnApplicationBootstrap, BeforeA
     this.boss.on('error', (error) => this.logger.error(error.message));
   }
 
-  work<T = unknown>(queue: string, handler: (data: T) => Promise<void>, options?: WorkOptions): void {
+  work<T = unknown>(queue: string, handler: (data: T) => Promise<void>, options?: WorkOptions<T>): void {
     this.handlers.set(queue, handler as (data: unknown) => Promise<void>);
-    if (options) this.options.set(queue, options);
+    if (options) this.options.set(queue, options as WorkOptions);
   }
 
   schedule(queue: string, cron: string): void {
@@ -76,9 +76,26 @@ export class PgBossJobQueue implements JobQueue, OnApplicationBootstrap, BeforeA
 
   private async startConsumers(): Promise<void> {
     for (const [queue, handler] of this.handlers) {
-      await this.boss.work(queue, async (jobs) => {
-        for (const job of jobs) await handler(job.data);
+      const onExhausted = this.options.get(queue)?.onExhausted;
+      await this.boss.work(queue, { includeMetadata: true }, async (jobs) => {
+        for (const job of jobs) await this.run(job, handler, onExhausted);
       });
+    }
+  }
+
+  /** Um job. Se esta era a última tentativa e ela falhou, avisa quem pediu (`onExhausted`) e deixa o erro subir. */
+  private async run(
+    job: { data: unknown; retryCount: number; retryLimit: number },
+    handler: (data: unknown) => Promise<void>,
+    onExhausted: WorkOptions['onExhausted'],
+  ): Promise<void> {
+    try {
+      await handler(job.data);
+    } catch (error) {
+      if (onExhausted && job.retryCount >= job.retryLimit) {
+        await Promise.resolve(onExhausted(job.data, error)).catch((alertError: Error) => this.logger.error(`alerta falhou: ${alertError.message}`));
+      }
+      throw error;
     }
   }
 

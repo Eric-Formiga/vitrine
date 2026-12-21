@@ -442,6 +442,14 @@ enum PaymentBillingType {
   CREDIT_CARD
 }
 
+/// Por que o pagamento foi devolvido sem o pedido ser pago (feature confirmacao).
+enum PaymentRefundReason {
+  /// Pago depois de a reserva vencer, ou sem reserva ativa: o pedido não pode mais ser pago.
+  LATE_PAYMENT
+  /// O valor pago difere do total do pedido.
+  AMOUNT_MISMATCH
+}
+
 // O pedido do comprador: um por compra, com o endereço e os totais congelados (RN-5, RN-7).
 // `number` é o `VT-000123` da sequência `order_number_seq`; uma transação desfeita pode deixar um
 // número pulado (ASM-051). A chave de idempotência fica em `idempotency_keys`, por pessoa.
@@ -554,21 +562,24 @@ model StockReservation {
 // pessoa paga (o Checkout aceita Pix e cartão), e `asaas_payment_id`, idem. `checkout_url` é a
 // página de pagamento, que a repetição do pedido devolve de novo.
 model Payment {
-  id                  String              @id @default(uuid(7)) @db.Uuid
-  orderId             String              @unique @map("order_id") @db.Uuid
-  asaasCheckoutId     String              @unique @map("asaas_checkout_id")
-  asaasPaymentId      String?             @unique @map("asaas_payment_id")
-  checkoutUrl         String              @map("checkout_url")
-  status              PaymentStatus       @default(PENDING)
-  billingType         PaymentBillingType? @map("billing_type")
-  amountCents         Int                 @map("amount_cents")
-  netAmountCents      Int?                @map("net_amount_cents")
-  amountRefundedCents Int                 @default(0) @map("amount_refunded_cents")
-  confirmedAt         DateTime?           @map("confirmed_at")
-  receivedAt          DateTime?           @map("received_at")
-  estimatedCreditDate DateTime?           @map("estimated_credit_date") @db.Date
-  createdAt           DateTime            @default(now()) @map("created_at")
-  updatedAt           DateTime            @updatedAt @map("updated_at")
+  id                  String               @id @default(uuid(7)) @db.Uuid
+  orderId             String               @unique @map("order_id") @db.Uuid
+  asaasCheckoutId     String               @unique @map("asaas_checkout_id")
+  asaasPaymentId      String?              @unique @map("asaas_payment_id")
+  checkoutUrl         String               @map("checkout_url")
+  status              PaymentStatus        @default(PENDING)
+  billingType         PaymentBillingType?  @map("billing_type")
+  amountCents         Int                  @map("amount_cents")
+  netAmountCents      Int?                 @map("net_amount_cents")
+  amountRefundedCents Int                  @default(0) @map("amount_refunded_cents")
+  /// Quando o estorno saiu e por quê: gravados uma vez, junto do valor, para o e-mail ler sempre o mesmo.
+  refundedAt          DateTime?            @map("refunded_at")
+  refundReason        PaymentRefundReason? @map("refund_reason")
+  confirmedAt         DateTime?            @map("confirmed_at")
+  receivedAt          DateTime?            @map("received_at")
+  estimatedCreditDate DateTime?            @map("estimated_credit_date") @db.Date
+  createdAt           DateTime             @default(now()) @map("created_at")
+  updatedAt           DateTime             @updatedAt @map("updated_at")
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
 

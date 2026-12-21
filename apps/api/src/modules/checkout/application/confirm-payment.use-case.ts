@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 
 import { OutboxRelay } from '../../../shared/outbox/outbox-relay.js';
+import { JOB_QUEUE, type JobQueue } from '../../../shared/queue/job-queue.port.js';
 import { PaymentEvents, type PaymentNotice } from '../../payments/application/payment-events.js';
 import type { Payment } from '../../payments/application/payment-gateway.port.js';
 import { shipDeadline } from '../domain/business-days.js';
@@ -9,6 +10,7 @@ import {
   PAYMENT_CONFIRMATION_REPOSITORY,
   type PaymentConfirmationRepository,
 } from './payment-confirmation.repository.js';
+import { REFUND_LATE_PAYMENT_QUEUE, type RefundLatePaymentJobData } from './refund-late-payment.use-case.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Avisos de cartão recusado no Checkout do Asaas. */
@@ -37,6 +39,7 @@ export class ConfirmPaymentUseCase implements OnModuleInit {
     @Inject(PAYMENT_CONFIRMATION_REPOSITORY) private readonly orders: PaymentConfirmationRepository,
     private readonly paymentEvents: PaymentEvents,
     private readonly relay: OutboxRelay,
+    @Inject(JOB_QUEUE) private readonly queue: JobQueue,
   ) {}
 
   onModuleInit(): void {
@@ -61,11 +64,18 @@ export class ConfirmPaymentUseCase implements OnModuleInit {
       this.relay.wake();
       this.logger.log({ orderId, paymentId: payment.asaasPaymentId, msg: 'pedido pago' });
     }
-    if (outcome === 'amount-mismatch') {
-      this.logger.error({ orderId, paymentId: payment.asaasPaymentId, amountCents: payment.amountCents, msg: 'ALERTA: valor pago diferente do total do pedido; nada foi marcado' });
-    }
-    if (outcome === 'late') {
-      this.logger.warn({ orderId, paymentId: payment.asaasPaymentId, msg: 'pagamento de um pedido que não pode mais ser pago (expirado ou sem reserva)' });
-    }
+    if (outcome === 'amount-mismatch') await this.refund(orderId, payment, 'AMOUNT_MISMATCH', 'valor pago diferente do total do pedido');
+    if (outcome === 'late') await this.refund(orderId, payment, 'LATE_PAYMENT', 'pagamento de um pedido que não pode mais ser pago (expirado ou sem reserva)');
+  }
+
+  /**
+   * AC-175: o dinheiro entrou e o pedido não pode ficar com ele: o estorno vai para um job (o webhook responde
+   * rápido, e o Asaas pode demorar a liberar o estorno). Se a fila falhar, o erro sobe, o aviso não é dado como
+   * processado e o Asaas o reenvia. Mandar duas vezes é seguro: o estorno parte da reconsulta.
+   */
+  private async refund(orderId: string, payment: ConfirmedPayment, reason: RefundLatePaymentJobData['reason'], why: string): Promise<void> {
+    const job: RefundLatePaymentJobData = { orderId, asaasPaymentId: payment.asaasPaymentId, reason };
+    await this.queue.send(REFUND_LATE_PAYMENT_QUEUE, job);
+    this.logger.warn({ orderId, paymentId: payment.asaasPaymentId, amountCents: payment.amountCents, reason, msg: `ALERTA: ${why}; estorno enfileirado` });
   }
 }
