@@ -17,7 +17,7 @@
   Status: pendente | em-andamento | concluida
     (atalho: `onp-spec tarefa <feature> <T-xxx> <status>`)
 
-## T-044 — Pedido e reserva na API: conferências, sub-pedidos e Checkout do Asaas [pendente]
+## T-044 — Pedido e reserva na API: conferências, sub-pedidos e Checkout do Asaas [concluida]
 - Refs: US-051, AC-159, AC-160, AC-161, AC-165
 - Arquivos: apps/api/prisma/schema.prisma, apps/api/prisma/migrations, apps/api/src/app.module.ts, apps/api/src/modules/checkout/checkout.module.ts, apps/api/src/modules/checkout/domain/order.ts, apps/api/src/modules/checkout/domain/order.spec.ts, apps/api/src/modules/checkout/domain/checkout-errors.ts, apps/api/src/modules/checkout/application/order.repository.ts, apps/api/src/modules/checkout/application/start-checkout.use-case.ts, apps/api/src/modules/checkout/infra/prisma-order.repository.ts, apps/api/src/modules/checkout/http/checkout.dto.ts, apps/api/src/modules/checkout/http/checkout.controller.ts, apps/api/test/support/checkout-test-kit.ts, apps/api/test/checkout-start.e2e-spec.ts, packages/api-client/openapi.json, packages/api-client/src/schema.d.ts, docs/API.md, docs/DATA_MODEL.md
 - Notas:
@@ -26,6 +26,12 @@
   - Depois do commit, cria o Checkout pela porta `PaymentGateway` (Pix e cartão, referência = id do pedido, validade = reserva) e grava o `payments`.
   - O carrinho é lido pelo que o módulo `cart` exporta, sem importar a infra dele (ADR-0002). O frete vem da mesma regra (`quoteShipping`).
   - **Passa pelo revisor:** dinheiro e estoque.
+  - Feito assim (Backend, revisado):
+    - A reserva é um `UPDATE` por variante, em ordem de `variant_id` (sem deadlock entre dois carrinhos), que exige na mesma linha travada: estoque livre, preço igual ao congelado, variante na grade, produto ativo e loja aprovada (fragmentos de `for-sale.ts`). Zero linhas: `explainFailedReservation` (pura) diz se foi fora de venda, preço ou estoque. Uma falha desfaz o pedido inteiro.
+    - **Bloqueio do Revisor, corrigido:** a primeira versão conferia preço e "à venda" só antes da transação. Os testes agora mudam o banco entre a leitura e a reserva (preço, produto arquivado e suspenso, loja suspensa, estoque).
+    - Comissão em inteiros, com meio centavo para cima, sem comissão no frete; o frete vai ao Asaas como item, e o total é o mesmo do pedido. O DATA_MODEL dizia "Math.round (half-even)", o que se contradiz; ficou o meio centavo para cima.
+    - `SITE_URL` passou a ser obrigatória em produção (a API não sobe sem ela).
+    - **Prova por mutação:** 34 defeitos injetados, 34 pegos (dois reforços de teste no caminho e um trecho de código morto removido).
 
 ## T-045 — Idempotência e pedido pendente reaproveitado [pendente]
 - Refs: AC-162, AC-163
@@ -41,6 +47,7 @@
 - Notas:
   - **Depende da T-044.**
   - Falha ao criar o Checkout: na mesma requisição, libera as reservas e marca `PAYMENT_FAILED` (uma transação), e responde 502.
+  - Sugestão do Revisor (T-044): se gravar o `payments` falhar depois de criar o Checkout, fica um Checkout sem registro; a repetição deve achá-lo pela referência.
   - Porta: `findCheckoutByReference` (para não criar dois numa repetição) e `cancelCheckout` (para a expiração). O adaptador do Asaas ganha os dois; a gravação do sandbox espera a chave (ASM-054).
 
 ## T-047 — Expiração das reservas [pendente]
@@ -49,6 +56,7 @@
 - Notas:
   - **Depende da T-046** (o cancelamento do Checkout na porta).
   - Fila `checkout.expire-orders`, a cada minuto: pedidos `PENDING_PAYMENT` ou `PAYMENT_FAILED` com a reserva vencida. Cada um numa transação: `UPDATE orders ... WHERE id = ? AND status IN (...)`; quem perder a corrida não faz nada (AC-168). Libera as reservas (`reserved -= q`, `RELEASED`).
+  - Sugestão do Revisor (T-044): liberar as reservas travando as variantes na mesma ordem de id da reserva, para não haver deadlock com um checkout em andamento.
   - O cancelamento no Asaas vai num job próprio (`checkout.cancel-checkout`), com as novas tentativas da fila: a falha do Asaas não segura a expiração.
 
 ## T-048 — Site: checkout e confirmação [pendente]

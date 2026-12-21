@@ -1,0 +1,32 @@
+{
+  "feature": "checkout",
+  "timestamp": "2026-12-21T00:30:28.430Z",
+  "gitRev": "d9398db",
+  "command": "node scripts/spec-tests.mjs",
+  "reporter": "vitest-json",
+  "exitCode": 0,
+  "testsParsed": 476,
+  "results": {
+    "AC-159": {
+      "status": "pass",
+      "testName": "US-051 — O comprador transforma o carrinho num pedido AC-159: cria o pedido, os sub-pedidos e as reservas @spec:AC-159 @spec:US-051 AC-159: cria o pedido, os sub-pedidos e as reservas @spec:AC-159 @spec:US-051",
+      "method": "vitest-json"
+    },
+    "AC-160": {
+      "status": "pass",
+      "testName": "US-051 — O comprador transforma o carrinho num pedido AC-160: carrinho vazio é 422 CART_EMPTY @spec:AC-160 AC-160: carrinho vazio é 422 CART_EMPTY @spec:AC-160",
+      "method": "vitest-json"
+    },
+    "AC-161": {
+      "status": "pass",
+      "testName": "US-051 — O comprador transforma o carrinho num pedido AC-161: a última unidade vai para uma só das duas compras ao mesmo tempo @spec:AC-161 AC-161: a última unidade vai para uma só das duas compras ao mesmo tempo @spec:AC-161",
+      "method": "vitest-json"
+    },
+    "AC-165": {
+      "status": "pass",
+      "testName": "US-051 — O comprador transforma o carrinho num pedido AC-165: sem login é 401 @spec:AC-165 AC-165: sem login é 401 @spec:AC-165",
+      "method": "vitest-json"
+    }
+  },
+  "principles": {}
+}
