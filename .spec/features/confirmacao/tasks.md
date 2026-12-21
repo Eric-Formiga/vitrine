@@ -33,12 +33,19 @@
 
 ## T-050 — Webhook: pedido pago e cartão recusado [pendente]
 - Refs: US-055, AC-172, AC-173, AC-174
-- Arquivos: apps/api/src/modules/payments/application/record-asaas-event.use-case.ts, apps/api/src/modules/payments/payments.module.ts, apps/api/src/modules/checkout/checkout.module.ts, apps/api/src/modules/checkout/domain/business-days.ts, apps/api/src/modules/checkout/domain/business-days.spec.ts, apps/api/src/modules/checkout/application/confirm-payment.use-case.ts, apps/api/src/modules/checkout/application/order.repository.ts, apps/api/src/modules/checkout/infra/prisma-order.repository.ts, apps/api/test/support/asaas-webhook-kit.ts, apps/api/test/checkout-payment.e2e-spec.ts
+- Arquivos: apps/api/src/modules/payments/application/payment-events.ts, apps/api/src/modules/checkout/application/payment-confirmation.repository.ts, apps/api/src/modules/checkout/infra/prisma-payment-confirmation.repository.ts, apps/api/test/support/admin-test-kit.ts, apps/api/src/modules/payments/application/record-asaas-event.use-case.ts, apps/api/src/modules/payments/payments.module.ts, apps/api/src/modules/checkout/checkout.module.ts, apps/api/src/modules/checkout/domain/business-days.ts, apps/api/src/modules/checkout/domain/business-days.spec.ts, apps/api/src/modules/checkout/application/confirm-payment.use-case.ts, apps/api/src/modules/checkout/application/order.repository.ts, apps/api/src/modules/checkout/infra/prisma-order.repository.ts, apps/api/test/support/asaas-webhook-kit.ts, apps/api/test/checkout-payment.e2e-spec.ts
 - Notas:
   - **Depende da T-049.** **Passa pelo revisor:** dinheiro e estoque.
   - O webhook continua só registrando e reconsultando; o pagamento reconsultado vai para um caso de uso do checkout por uma porta (`PaymentListener`), para `payments` não depender de `checkout` (ADR-0002).
   - Numa transação: `UPDATE orders SET status = 'PAID' WHERE id = ? AND status IN ('PENDING_PAYMENT','PAYMENT_FAILED')`; quem perder a corrida não faz nada. Baixa o estoque, confirma as reservas, esvazia o carrinho, grava `OrderPaid`.
   - Valor diferente do total do pedido: não marca, loga alerta.
+  - Feito assim:
+    - O webhook publica o pagamento reconsultado em `PaymentEvents` (registro de inscrições do módulo `payments`); o checkout se inscreve. Assim `payments` não importa `checkout`, e um ouvinte que falha deixa o aviso sem `processed_at`: o reenvio do Asaas tenta de novo.
+    - O repositório da confirmação fica num arquivo próprio (`prisma-payment-confirmation.repository.ts`), para não disputar com a T-047, que mexia no `prisma-order.repository.ts` ao mesmo tempo.
+    - Sem reserva `ACTIVE` (o ponto do Revisor na T-046) ou pedido expirado: não marca como pago (`late`); o reembolso é da T-051.
+    - O carrinho perde só as variantes compradas: o que a pessoa pôs depois, em outra aba, fica.
+    - O `RECEIVED` depois do `CONFIRMED` (cartão) só avança a situação do pagamento; uma reconsulta atrasada não a faz voltar.
+    - **Prova por mutação:** 6 defeitos injetados (sem conferir o valor, paga sem reserva ativa, não baixa o estoque, esvazia o carrinho todo, pagamento volta de situação, sem `OrderPaid`); os 6 pegos.
   - Ponto do Revisor (T-046): há dois `PAYMENT_FAILED`. O da T-046 (o Asaas falhou ao criar) já soltou as reservas; o do cartão recusado (AC-174) as mantém. Se um pagamento chegar para um pedido sem reserva `ACTIVE`, não marcar como pago (venderia sem estoque): tratar como o Pix tardio (reembolso, T-051). Travar na ordem pedido, reservas, variantes por id.
 
 ## T-051 — Reembolso do Pix tardio [pendente]
