@@ -41,13 +41,21 @@
   - **Depende da T-050.** **Passa pelo revisor:** dinheiro.
   - O estorno vai num job (`checkout.refund-late-payment`), com as tentativas da fila: o webhook responde rápido e o Asaas pode demorar a liberar o estorno (visto no spike).
 
-## T-052 — E-mails do pedido [em-andamento]
+## T-052 — E-mails do pedido [concluida]
 - Refs: US-058, AC-178, AC-179, AC-180
 - Arquivos: turbo.json, packages/emails/tsconfig.build.json, packages/emails/src/items.tsx, packages/emails/src/order-paid-buyer.tsx, apps/api/src/shared/outbox/order-events.ts, apps/api/src/shared/queue/job-queue.port.ts, apps/api/src/shared/queue/pg-boss.job-queue.ts, apps/api/src/modules/notifications/application/notification.repository.ts, apps/api/src/modules/notifications/infra/mailers.spec.ts, apps/api/prisma/schema.prisma, apps/api/prisma/migrations, packages/emails/package.json, packages/emails/tsconfig.json, packages/emails/src/index.ts, packages/emails/src/layout.tsx, packages/emails/src/order-paid-buyer.tsx, packages/emails/src/order-paid-seller.tsx, packages/emails/src/order-expired.tsx, packages/emails/src/late-payment-refunded.tsx, packages/emails/src/format.ts, packages/emails/src/emails.spec.tsx, apps/api/package.json, apps/api/src/app.module.ts, apps/api/src/shared/config/env.ts, apps/api/src/modules/notifications/notifications.module.ts, apps/api/src/modules/notifications/application/mailer.port.ts, apps/api/src/modules/notifications/application/send-order-emails.use-case.ts, apps/api/src/modules/notifications/infra/resend.mailer.ts, apps/api/src/modules/notifications/infra/console.mailer.ts, apps/api/src/modules/notifications/infra/prisma-notification.repository.ts, apps/api/test/notifications.e2e-spec.ts, .env.example, pnpm-lock.yaml, vitest.config.ts
 - Notas:
   - **Depende da T-049** (os eventos chegam pela fila); os modelos podem começar antes.
   - Tabela `notifications` com a chave única da AC-179. O trabalhador lê o pedido do banco pelo id do evento (o evento leva só ids).
   - `RESEND_API_KEY` e `EMAIL_FROM` no `.env.example`, com marcador; nunca no repositório.
+  - Feito assim:
+    - Parte 1 (Frontend, #64): os modelos em `packages/emails`. Parte 2: o envio na API.
+    - O pacote ganhou um build (`tsc` para `dist`, imports com `.js`): o Node da API em produção não roda `.tsx`. O Vitest usa o código-fonte pela condição `development` do `exports`, e o `typecheck` do Turborepo passou a construir os pacotes antes.
+    - O contrato dos eventos (`shared/outbox/order-events.ts`: fila `events.<tipo>`, mensagem só com ids) nasce aqui; a outbox (T-049) publica nele.
+    - As novas tentativas ficam na própria fila do pg-boss (`retryLimit` 5, espera de 30 s que dobra a cada vez). A porta `JobQueue.work` ganhou essas opções.
+    - O Resend é chamado por `fetch`, sem SDK. O log do `ConsoleMailer` leva só o assunto e o destinatário mascarado.
+    - Limite conhecido: dois trabalhadores com o mesmo evento no mesmo instante podem mandar o mesmo e-mail duas vezes, porque a chave não segura uma trava durante o envio (seria I/O externo dentro de transação). O `singletonKey` do relay (T-049) evita o evento em dobro na fila.
+    - **Prova por mutação:** 5 defeitos injetados (sem idempotência, lojas sem e-mail, nunca marca enviado, fila sem novas tentativas, sempre o log); os 5 pegos.
 
 ## T-053 — Corrida pelo último item e script do k6 [concluida]
 - Refs: US-059, AC-181
