@@ -2797,6 +2797,16 @@
                 }
               }
             }
+          },
+          "502": {
+            "description": "Erro",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2805,6 +2815,63 @@
           }
         ],
         "summary": "Iniciar o pagamento",
+        "tags": [
+          "checkout"
+        ]
+      }
+    },
+    "/v1/checkout/{orderId}/status": {
+      "get": {
+        "description": "Para a página de confirmação perguntar a cada 2 segundos. Traz a situação (PENDING_PAYMENT, PAID, PAYMENT_FAILED ou EXPIRED), o número, quando a reserva vence e a página de pagamento enquanto ela vale. Pedido de outra pessoa, ou que não existe: 404 ORDER_NOT_FOUND. Sem cache.",
+        "operationId": "CheckoutController_status",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "É preciso entrar (token ausente, inválido ou vencido)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado (inclusive para quem não tem o papel exigido)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "clerk": []
+          }
+        ],
+        "summary": "Situação do pedido",
         "tags": [
           "checkout"
         ]
@@ -6421,6 +6488,52 @@
           "number",
           "checkoutUrl",
           "expiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "OrderStatus": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "number": {
+            "type": "string",
+            "description": "O número legível do pedido, ex.: VT-000123."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_PAYMENT",
+              "PAID",
+              "PAYMENT_FAILED",
+              "EXPIRED",
+              "COMPLETED",
+              "CANCELED"
+            ],
+            "description": "PENDING_PAYMENT aguardando; PAID pago; PAYMENT_FAILED o pagamento não saiu; EXPIRED a reserva venceu sem pagamento. COMPLETED e CANCELED vêm depois de pago."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "Quando a reserva do estoque vence."
+          },
+          "checkoutUrl": {
+            "nullable": true,
+            "description": "A página de pagamento, só enquanto ela vale (aguardando o pagamento e dentro da reserva); senão, nulo.",
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "orderId",
+          "number",
+          "status",
+          "expiresAt",
+          "checkoutUrl"
         ],
         "additionalProperties": false
       },

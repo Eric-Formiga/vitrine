@@ -110,7 +110,7 @@ Restrição: `CHECK (stock >= 0 AND reserved >= 0 AND reserved <= stock)`, preç
 ### Infraestrutura
 **outbox_events** — `id`, `aggregate_type`, `aggregate_id`, `type`, `payload jsonb`, `created_at`, `published_at`, `attempts`.
 **asaas_events** — `id` (= `id` do evento do Asaas), `type`, `received_at`, `processed_at`.
-**idempotency_keys** — `user_id` + `key` (chave primária: a chave é de cada pessoa), `request_hash`, `response jsonb`, `status_code`, `expires_at`, `created_at`.
+**idempotency_keys** — `user_id` + `key` (chave primária: a chave é de cada pessoa), `request_hash`, `claim_id` (o dono atual da chave: a retomada de uma chave abandonada troca o dono, e só ele guarda a resposta ou a solta), `response jsonb`, `status_code`, `expires_at`, `created_at`.
 **audit_logs** — `id`, `actor_user_id`, `action`, `entity_type`, `entity_id`, `before jsonb`, `after jsonb`, `ip`, `created_at`.
 **platform_settings** — `key`, `value jsonb` (comissão padrão, prazos).
 

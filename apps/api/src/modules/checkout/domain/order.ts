@@ -19,6 +19,12 @@ import {
 /** Quanto tempo o estoque fica separado para quem vai pagar (RN-6). */
 export const RESERVATION_MINUTES = 15;
 
+/**
+ * Um pedido pendente só é reaproveitado se ainda tem esta folga de reserva: devolver uma página de
+ * pagamento a poucos segundos de vencer faria a pessoa pagar um pedido que expira no meio do pagamento.
+ */
+export const REUSE_MIN_REMAINING_MS = 2 * 60 * 1000;
+
 /** O endereço como foi na compra: editar ou apagar o endereço depois não muda o pedido. */
 export type ShippingAddressSnapshot = Pick<
   Address,
@@ -97,6 +103,15 @@ export function explainFailedReservation(item: DraftItem, now: VariantNow | null
 export function assertShippingAvailable(review: CartReview, quotes: ReadonlyMap<string, ShippingQuote>): void {
   const without = review.groups.filter((group) => quotes.get(group.store.id)?.status !== 'ok').map((group) => group.store);
   if (without.length > 0) throw new ShippingUnavailableError(without);
+}
+
+// ── Situação do pedido (AC-166) ───────────────────────────────────────────────────────────
+
+export type OrderStatusName = 'PENDING_PAYMENT' | 'PAID' | 'PAYMENT_FAILED' | 'EXPIRED' | 'COMPLETED' | 'CANCELED';
+
+/** O pedido ainda pode ser pago na página do Asaas? Aguardando (ou com a tentativa falha) e dentro da reserva. */
+export function paymentPageStillValid(status: OrderStatusName, reservationExpiresAt: Date, now: Date): boolean {
+  return (status === 'PENDING_PAYMENT' || status === 'PAYMENT_FAILED') && reservationExpiresAt.getTime() > now.getTime();
 }
 
 // ── Pedido pendente igual (AC-163) ──────────────────────────────────────────────────────────

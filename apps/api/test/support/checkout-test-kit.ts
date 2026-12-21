@@ -16,15 +16,22 @@ import type { TestApp } from './admin-test-kit.js';
  * Faz o papel do Asaas na criação do Checkout hospedado. Guarda o que a API pediu, para os testes
  * conferirem referência, itens e validade.
  */
-export class FakeCheckoutGateway implements Pick<PaymentGateway, 'createCheckout'> {
+export class FakeCheckoutGateway implements Pick<PaymentGateway, 'createCheckout' | 'cancelCheckout'> {
   readonly created: CreateCheckoutInput[] = [];
   /** Roda no instante em que o Asaas é chamado: o teste olha o banco e prova que o pedido já estava gravado. */
   onCreate: ((input: CreateCheckoutInput) => Promise<void>) | null = null;
+  /** Os Checkouts cancelados, em ordem. */
+  readonly canceled: string[] = [];
+  /** Liga para o cancelamento falhar, como o Asaas fora do ar. */
+  failCancel = false;
+  /** O id do próximo Checkout (para provocar um id repetido); depois volta ao automático. */
+  nextCheckoutId: string | null = null;
 
   async createCheckout(input: CreateCheckoutInput): Promise<HostedCheckout> {
     await this.onCreate?.(input);
     this.created.push(input);
-    const id = `chk_teste_${this.created.length}`;
+    const id = this.nextCheckoutId ?? `chk_teste_${this.created.length}`;
+    this.nextCheckoutId = null;
     return {
       id,
       url: `https://sandbox.asaas.com/checkoutSession/show/${id}`,
@@ -33,9 +40,17 @@ export class FakeCheckoutGateway implements Pick<PaymentGateway, 'createCheckout
     };
   }
 
+  async cancelCheckout(checkoutId: string): Promise<void> {
+    if (this.failCancel) throw new Error('Asaas fora do ar no cancelamento');
+    this.canceled.push(checkoutId);
+  }
+
   reset(): void {
     this.created.length = 0;
+    this.canceled.length = 0;
     this.onCreate = null;
+    this.failCancel = false;
+    this.nextCheckoutId = null;
   }
 
   asGateway(): PaymentGateway {

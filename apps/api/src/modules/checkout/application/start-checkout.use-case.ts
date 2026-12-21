@@ -1,14 +1,14 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { regionOfZip } from '../../../shared/text/zip-region.js';
 import { AddressNotFoundError } from '../../addresses/domain/address-errors.js';
 import { type CartLine, reviewCart } from '../../cart/domain/cart-review.js';
 import { quoteShipping, type ShippingQuote } from '../../cart/domain/shipping-quote.js';
 import { STORAGE_GATEWAY, type StorageGateway } from '../../media/application/storage-gateway.port.js';
-import { PAYMENT_GATEWAY, type PaymentGateway, type CheckoutItem } from '../../payments/application/payment-gateway.port.js';
-import { IdempotencyConflictError, RequestInProgressError } from '../domain/checkout-errors.js';
+import { PAYMENT_GATEWAY, type PaymentGateway, type CheckoutItem, type HostedCheckout } from '../../payments/application/payment-gateway.port.js';
+import { IdempotencyConflictError, PaymentProviderUnavailableError, RequestInProgressError } from '../domain/checkout-errors.js';
 import { IDEMPOTENCY_POLL_MS, IDEMPOTENCY_WAIT_MS, requestHashOf } from '../domain/idempotency.js';
 import {
   assertCheckoutable,
@@ -64,6 +64,8 @@ const fromStored = (stored: StoredCheckout): StartedCheckout => ({ ...stored, ex
 // (ASM-053); uma recusa solta a chave.
 @Injectable()
 export class StartCheckoutUseCase {
+  private readonly log = new Logger(StartCheckoutUseCase.name);
+
   constructor(
     @Inject(CHECKOUT_READER) private readonly reader: CheckoutReader,
     @Inject(ORDER_REPOSITORY) private readonly orders: OrderRepository,
@@ -75,15 +77,15 @@ export class StartCheckoutUseCase {
 
   async execute({ userId, addressId, key }: StartCheckoutCommand): Promise<StartedCheckout> {
     const siteUrl = this.requireSiteUrl();
-    const replay = await this.claim(userId, key, requestHashOf({ addressId }));
-    if (replay) return replay;
+    const claimed = await this.claim(userId, key, requestHashOf({ addressId }));
+    if ('replay' in claimed) return claimed.replay;
     try {
       const started = await this.startOrReuse(userId, addressId, siteUrl);
-      await this.keys.complete(userId, key, toStored(started));
+      await this.keys.complete(userId, key, claimed.claimId, toStored(started));
       return started;
     } catch (error) {
       // A chave não guarda recusa nem falha. Se soltar também falhar, ela vence sozinha (andamento velho).
-      await this.keys.release(userId, key).catch(() => undefined);
+      await this.keys.release(userId, key, claimed.claimId).catch(() => undefined);
       throw error;
     }
   }
@@ -94,13 +96,13 @@ export class StartCheckoutUseCase {
     return this.siteUrl;
   }
 
-  /** AC-162: a chave é nossa (nulo) ou já tem resposta (devolve). Com outra requisição no meio, espera. */
-  private async claim(userId: string, key: string, requestHash: string): Promise<StartedCheckout | null> {
+  /** AC-162: a chave é nossa (com o dono dela) ou já tem resposta (devolve). Com outra requisição no meio, espera. */
+  private async claim(userId: string, key: string, requestHash: string): Promise<{ claimId: string } | { replay: StartedCheckout }> {
     const deadline = Date.now() + IDEMPOTENCY_WAIT_MS;
     for (;;) {
       const claim = await this.keys.claim(userId, key, requestHash);
-      if (claim.kind === 'claimed') return null;
-      if (claim.kind === 'replay') return fromStored(claim.response);
+      if (claim.kind === 'claimed') return { claimId: claim.claimId };
+      if (claim.kind === 'replay') return { replay: fromStored(claim.response) };
       if (claim.kind === 'conflict') throw new IdempotencyConflictError();
       if (Date.now() >= deadline) throw new RequestInProgressError();
       await sleep(IDEMPOTENCY_POLL_MS);
@@ -125,20 +127,49 @@ export class StartCheckoutUseCase {
 
   private async create(draft: OrderDraft, siteUrl: string): Promise<StartedCheckout> {
     const placed = await this.orders.place(draft);
-    const hosted = await this.gateway.createCheckout({
-      reference: placed.orderId,
-      items: checkoutItems(draft),
-      expiresInMinutes: RESERVATION_MINUTES,
-      successUrl: `${siteUrl}/checkout/confirmacao?pedido=${placed.orderId}`,
-      cancelUrl: `${siteUrl}/checkout`,
-      expiredUrl: `${siteUrl}/checkout/confirmacao?pedido=${placed.orderId}`,
-    });
-    await this.orders.recordPayment(placed.orderId, {
-      asaasCheckoutId: hosted.id,
-      checkoutUrl: hosted.url,
-      amountCents: draft.grandTotalCents,
-    });
+    const hosted = await this.openCheckout(placed.orderId, draft, siteUrl);
+    try {
+      await this.orders.recordPayment(placed.orderId, {
+        asaasCheckoutId: hosted.id,
+        checkoutUrl: hosted.url,
+        amountCents: draft.grandTotalCents,
+      });
+    } catch (error) {
+      // O Checkout existe no Asaas, mas o pedido não o conhece: ninguém pode pagar nele.
+      await this.undo(placed.orderId, hosted.id);
+      throw error;
+    }
     return { orderId: placed.orderId, number: placed.number, checkoutUrl: hosted.url, expiresAt: draft.expiresAt };
+  }
+
+  /** AC-164: o Asaas não criou o Checkout: o pedido vira PAYMENT_FAILED, as reservas são soltas e a resposta é 502. */
+  private async openCheckout(orderId: string, draft: OrderDraft, siteUrl: string): Promise<HostedCheckout> {
+    try {
+      return await this.gateway.createCheckout({
+        reference: orderId,
+        items: checkoutItems(draft),
+        expiresInMinutes: RESERVATION_MINUTES,
+        successUrl: `${siteUrl}/checkout/confirmacao?pedido=${orderId}`,
+        cancelUrl: `${siteUrl}/checkout`,
+        expiredUrl: `${siteUrl}/checkout/confirmacao?pedido=${orderId}`,
+      });
+    } catch (error) {
+      this.log.error(`Asaas não criou o Checkout do pedido ${orderId}: ${error instanceof Error ? error.message : String(error)}`);
+      await this.undo(orderId, null);
+      throw new PaymentProviderUnavailableError();
+    }
+  }
+
+  /**
+   * Desfaz o que sobrou de um pedido que não vai ser pago: libera as reservas e, se já havia Checkout no
+   * Asaas, cancela. Cada passo é só uma tentativa: o que não der (banco ou Asaas fora) a expiração (T-047) e a
+   * validade de 15 minutos do próprio Checkout resolvem.
+   */
+  private async undo(orderId: string, checkoutId: string | null): Promise<void> {
+    const steps = [this.orders.failPayment(orderId), ...(checkoutId ? [this.gateway.cancelCheckout(checkoutId)] : [])];
+    for (const step of await Promise.allSettled(steps)) {
+      if (step.status === 'rejected') this.log.error(`Não deu para desfazer o pedido ${orderId}: ${String(step.reason)}`);
+    }
   }
 
   /** As conferências (AC-160) e o pedido a gravar, tudo antes de tocar no estoque. */

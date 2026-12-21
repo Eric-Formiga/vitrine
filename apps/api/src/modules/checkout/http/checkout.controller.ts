@@ -1,16 +1,21 @@
-import { Controller, Headers, Post } from '@nestjs/common';
+import { Controller, Get, Header, Headers, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { ApiProblems, ApiZodResponse, SECURITY_SCHEME } from '../../../shared/openapi/openapi.js';
+import { IdParam } from '../../../shared/validation/id-param.pipe.js';
 import { ZodBody } from '../../../shared/validation/zod-validation.js';
 import { CurrentUser, type CurrentUserData } from '../../identity/http/current-user.decorator.js';
+import { OrderStatusUseCase } from '../application/order-status.use-case.js';
 import { StartCheckoutUseCase } from '../application/start-checkout.use-case.js';
 import { parseIdempotencyKey } from '../domain/idempotency.js';
 import {
+  type OrderStatusResponse,
+  orderStatusSchema,
   type StartCheckoutBody,
   startCheckoutSchema,
   type StartedCheckoutResponse,
   startedCheckoutSchema,
+  toOrderStatusResponse,
   toStartedCheckoutResponse,
 } from './checkout.dto.js';
 
@@ -19,7 +24,10 @@ import {
 @ApiTags('checkout')
 @ApiBearerAuth(SECURITY_SCHEME)
 export class CheckoutController {
-  constructor(private readonly startCheckout: StartCheckoutUseCase) {}
+  constructor(
+    private readonly startCheckout: StartCheckoutUseCase,
+    private readonly orderStatus: OrderStatusUseCase,
+  ) {}
 
   @Post()
   @ApiOperation({
@@ -43,7 +51,7 @@ export class CheckoutController {
     description: 'Um valor único por tentativa de compra (ex.: um UUID), de 1 a 255 caracteres visíveis. Repetir a chave repete a resposta.',
   })
   @ApiZodResponse(201, startedCheckoutSchema, 'Pedido criado (ou o mesmo pedido, numa repetição), aguardando o pagamento')
-  @ApiProblems(400, 401, 404, 409, 422)
+  @ApiProblems(400, 401, 404, 409, 422, 502)
   async start(
     @CurrentUser() user: CurrentUserData,
     @Headers('idempotency-key') idempotencyKey: string | undefined,
@@ -51,5 +59,19 @@ export class CheckoutController {
   ): Promise<StartedCheckoutResponse> {
     const key = parseIdempotencyKey(idempotencyKey);
     return toStartedCheckoutResponse(await this.startCheckout.execute({ userId: user.id, addressId: body.addressId, key }));
+  }
+
+  @Get(':orderId/status')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'Situação do pedido',
+    description:
+      'Para a página de confirmação perguntar a cada 2 segundos. Traz a situação (PENDING_PAYMENT, PAID, PAYMENT_FAILED ou EXPIRED), ' +
+      'o número, quando a reserva vence e a página de pagamento enquanto ela vale. Pedido de outra pessoa, ou que não existe: 404 ORDER_NOT_FOUND. Sem cache.',
+  })
+  @ApiZodResponse(200, orderStatusSchema)
+  @ApiProblems(401, 404)
+  async status(@CurrentUser() user: CurrentUserData, @IdParam('orderId') orderId: string): Promise<OrderStatusResponse> {
+    return toOrderStatusResponse(await this.orderStatus.execute(user.id, orderId));
   }
 }

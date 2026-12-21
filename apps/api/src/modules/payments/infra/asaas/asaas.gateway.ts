@@ -270,6 +270,16 @@ export class AsaasGateway implements PaymentGateway {
     };
   }
 
+  async cancelCheckout(checkoutId: string): Promise<void> {
+    try {
+      await this.http.post<unknown>(`/checkouts/${encodeURIComponent(checkoutId)}/cancel`, {});
+    } catch (error) {
+      // 404: o Checkout não existe (mais) no Asaas, e o objetivo, que ninguém pague nele, já está cumprido.
+      if (error instanceof PaymentProviderError && error.providerStatus === 404) return;
+      throw error;
+    }
+  }
+
   async getAvailableBalanceCents(): Promise<number> {
     const { balance } = await this.http.get<{ balance: number }>('/finance/balance');
     return toCents(balance);

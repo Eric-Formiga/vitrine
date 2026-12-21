@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import type { OrderStatusView } from '../application/order-status.use-case.js';
 import type { StartedCheckout } from '../application/start-checkout.use-case.js';
 
 // Formatos das rotas do checkout. Cada schema com .meta({ id }) vira um componente do contrato
@@ -31,5 +32,29 @@ export function toStartedCheckoutResponse(started: StartedCheckout): StartedChec
     number: started.number,
     checkoutUrl: started.checkoutUrl,
     expiresAt: started.expiresAt.toISOString(),
+  };
+}
+
+export const orderStatusSchema = z
+  .object({
+    orderId: z.uuid(),
+    number: z.string().describe('O número legível do pedido, ex.: VT-000123.'),
+    status: z
+      .enum(['PENDING_PAYMENT', 'PAID', 'PAYMENT_FAILED', 'EXPIRED', 'COMPLETED', 'CANCELED'])
+      .describe('PENDING_PAYMENT aguardando; PAID pago; PAYMENT_FAILED o pagamento não saiu; EXPIRED a reserva venceu sem pagamento. COMPLETED e CANCELED vêm depois de pago.'),
+    expiresAt: z.iso.datetime().describe('Quando a reserva do estoque vence.'),
+    checkoutUrl: z.url().nullable().describe('A página de pagamento, só enquanto ela vale (aguardando o pagamento e dentro da reserva); senão, nulo.'),
+  })
+  .meta({ id: 'OrderStatus' });
+
+export type OrderStatusResponse = z.output<typeof orderStatusSchema>;
+
+export function toOrderStatusResponse(view: OrderStatusView): OrderStatusResponse {
+  return {
+    orderId: view.orderId,
+    number: view.number,
+    status: view.status,
+    expiresAt: view.expiresAt.toISOString(),
+    checkoutUrl: view.checkoutUrl,
   };
 }

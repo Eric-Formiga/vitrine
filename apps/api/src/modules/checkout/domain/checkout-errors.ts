@@ -94,3 +94,23 @@ export class RequestInProgressError extends DomainError {
     super('Este pedido ainda está sendo processado. Aguarde um instante e tente de novo, com a mesma chave.');
   }
 }
+
+/** AC-164: o Asaas não criou o Checkout. O pedido não segue (fica PAYMENT_FAILED, com as reservas soltas) e dá para tentar de novo. */
+export class PaymentProviderUnavailableError extends DomainError {
+  readonly code = 'PAYMENT_PROVIDER_UNAVAILABLE';
+  override readonly status = 502;
+
+  constructor() {
+    super('Não foi possível abrir a página de pagamento agora. Seu carrinho continua como estava: tente de novo em instantes.');
+  }
+}
+
+/** O pedido não existe ou é de outra pessoa: para quem pergunta, os dois são "isto não existe". */
+export class OrderNotFoundError extends DomainError {
+  readonly code = 'ORDER_NOT_FOUND';
+  override readonly status = 404;
+
+  constructor() {
+    super('Pedido não encontrado.');
+  }
+}

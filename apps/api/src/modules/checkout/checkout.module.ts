@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { ENV } from '../../shared/config/config.module.js';
 import type { Env } from '../../shared/config/env.js';
 import { CHECKOUT_READER, CHECKOUT_SITE_URL, IDEMPOTENCY_STORE, ORDER_REPOSITORY } from './application/order.repository.js';
+import { OrderStatusUseCase } from './application/order-status.use-case.js';
 import { StartCheckoutUseCase } from './application/start-checkout.use-case.js';
 import { CheckoutController } from './http/checkout.controller.js';
 import { PrismaCheckoutReader, PrismaIdempotencyStore, PrismaOrderRepository } from './infra/prisma-order.repository.js';
@@ -19,6 +20,7 @@ function siteUrlOf(env: Env): string | null {
   controllers: [CheckoutController],
   providers: [
     StartCheckoutUseCase,
+    OrderStatusUseCase,
     { provide: CHECKOUT_READER, useClass: PrismaCheckoutReader },
     { provide: ORDER_REPOSITORY, useClass: PrismaOrderRepository },
     { provide: IDEMPOTENCY_STORE, useClass: PrismaIdempotencyStore },
