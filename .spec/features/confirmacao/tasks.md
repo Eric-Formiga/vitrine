@@ -49,12 +49,16 @@
   - Tabela `notifications` com a chave única da AC-179. O trabalhador lê o pedido do banco pelo id do evento (o evento leva só ids).
   - `RESEND_API_KEY` e `EMAIL_FROM` no `.env.example`, com marcador; nunca no repositório.
 
-## T-053 — Corrida pelo último item e script do k6 [pendente]
+## T-053 — Corrida pelo último item e script do k6 [concluida]
 - Refs: US-059, AC-181
 - Arquivos: apps/api/test/checkout-race.e2e-spec.ts, tests/load/checkout-last-item.js, tests/load/README.md
 - Notas:
   - **Depende da T-044.** Pode rodar em paralelo com as outras.
   - 50 compradores com tokens do Clerk de teste, `Promise.all` de verdade, conexões suficientes no pool.
+  - Feito assim:
+    - O teste envia `Idempotency-Key` desde já, para continuar valendo quando a T-045 exigir a chave.
+    - **Prova por mutação:** sem a condição de estoque no `UPDATE`, 4 das 50 compras viraram 500: o `CHECK (reserved <= stock)` do banco barrou a venda dupla como última defesa, e o teste caiu (ele exige 1 × 201 e 49 × 409).
+    - O k6 (200 usuários) fica para rodar à mão; o teste confere que o script existe com os 200 usuários e a rota.
 
 ## T-054 — Pedido pago na confirmação [pendente]
 - Refs: US-060, AC-182
