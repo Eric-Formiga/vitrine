@@ -1,11 +1,11 @@
 {
   "feature": "vendedores",
-  "timestamp": "2026-12-21T01:13:28.410Z",
-  "gitRev": "45e035f",
+  "timestamp": "2026-12-21T01:20:47.919Z",
+  "gitRev": "162cce1",
   "command": "node scripts/spec-tests.mjs",
   "reporter": "vitest-json",
   "exitCode": 0,
-  "testsParsed": 530,
+  "testsParsed": 534,
   "results": {
     "AC-043": {
       "status": "pass",

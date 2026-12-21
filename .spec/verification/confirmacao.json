@@ -1,12 +1,27 @@
 {
   "feature": "confirmacao",
-  "timestamp": "2026-12-21T01:13:25.215Z",
-  "gitRev": "45e035f",
+  "timestamp": "2026-12-21T01:20:43.406Z",
+  "gitRev": "162cce1",
   "command": "node scripts/spec-tests.mjs",
   "reporter": "vitest-json",
   "exitCode": 0,
-  "testsParsed": 530,
+  "testsParsed": 534,
   "results": {
+    "AC-172": {
+      "status": "pass",
+      "testName": "US-055 — O pagamento confirmado vira pedido pago AC-172: pedido pago pelo aviso do Asaas @spec:AC-172 @spec:US-055 AC-172: pedido pago pelo aviso do Asaas @spec:AC-172 @spec:US-055",
+      "method": "vitest-json"
+    },
+    "AC-173": {
+      "status": "pass",
+      "testName": "US-055 — O pagamento confirmado vira pedido pago AC-173: aviso repetido, fora de ordem ou mentiroso não muda nada @spec:AC-173 AC-173: aviso repetido, fora de ordem ou mentiroso não muda nada @spec:AC-173",
+      "method": "vitest-json"
+    },
+    "AC-174": {
+      "status": "pass",
+      "testName": "US-055 — O pagamento confirmado vira pedido pago AC-174: cartão recusado, e depois pago no mesmo link @spec:AC-174 AC-174: cartão recusado, e depois pago no mesmo link @spec:AC-174",
+      "method": "vitest-json"
+    },
     "AC-176": {
       "status": "pass",
       "testName": "US-057 — Os fatos saem uma vez, nem que o servidor caia AC-176: o evento nasce e morre com a transação de quem o causa @spec:AC-176 @spec:US-057 AC-176: o evento nasce e morre com a transação de quem o causa @spec:AC-176 @spec:US-057",

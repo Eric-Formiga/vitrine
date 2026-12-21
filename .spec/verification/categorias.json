@@ -1,11 +1,11 @@
 {
   "feature": "categorias",
-  "timestamp": "2026-12-21T01:13:28.214Z",
-  "gitRev": "45e035f",
+  "timestamp": "2026-12-21T01:20:47.693Z",
+  "gitRev": "162cce1",
   "command": "node scripts/spec-tests.mjs",
   "reporter": "vitest-json",
   "exitCode": 0,
-  "testsParsed": 530,
+  "testsParsed": 534,
   "results": {
     "AC-019": {
       "status": "pass",
