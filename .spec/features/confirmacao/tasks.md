@@ -62,6 +62,7 @@
     - O e-mail lê o valor, a data e o motivo gravados: o corpo é igual a cada tentativa.
     - Estorno esperando autorização no Asaas conta como feito, com alerta no log para autorizar no painel; pedido sem linha em `payments` (dupla falha da T-046) estorna com alerta, sem registro nem e-mail.
     - **Prova por mutação:** 19 defeitos, 19 pegos.
+    - Correção depois do merge (achado do Revisor): um segundo pagamento de um pedido já pago, por outra cobrança, era tratado como aviso repetido e o dinheiro ficava retido. Agora vira `duplicate` e é estornado pela mesma fila (motivo `DUPLICATE_PAYMENT`), sem tocar a linha do pagamento que valeu. 1 defeito injetado, pego.
 
 ## T-052 — E-mails do pedido [concluida]
 - Refs: US-058, AC-178, AC-179, AC-180

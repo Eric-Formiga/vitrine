@@ -326,6 +326,28 @@ describe('US-056 — Pix pago tarde volta para quem pagou', () => {
       expect(erro.mock.calls[0]![0]).toMatchObject({ orderId: 'pedido-1', asaasPaymentId: 'pay_1', msg: expect.stringContaining('ALERTA') });
     });
   });
+
+
+  // Dado: um pedido já pago por uma cobrança
+  // Quando: chega uma segunda cobrança paga, do mesmo pedido (a pessoa pagou duas vezes)
+  // Então: a segunda é estornada por inteiro; o pedido e o pagamento que valeu ficam como estão
+  it('AC-175: o segundo pagamento de um pedido já pago é estornado @spec:AC-175', async () => {
+    const { id, total } = await placeOrder();
+    const primeiro = await pay(id, total, { id: 'pay_primeiro' });
+    const segundo = await pay(id, total, { id: 'pay_segundo' });
+
+    const [job] = await jobs();
+    expect(job).toEqual({ orderId: id, asaasPaymentId: segundo.id, reason: 'DUPLICATE_PAYMENT' });
+    await refund.execute(job!);
+
+    expect(asaas.refunds).toEqual([{ paymentId: segundo.id, amountCents: total, description: expect.stringContaining('Segundo pagamento') }]);
+    const order = await orderOf(id);
+    expect([order.status, order.payment!.status, order.payment!.asaasPaymentId]).toEqual(['PAID', 'RECEIVED', primeiro.id]);
+    expect(await eventos()).toEqual([]);
+    // O mesmo aviso repetido não cria outro job.
+    expect((await notifyAsaas(t, randomUUID(), 'PAYMENT_RECEIVED', segundo.id)).status).toBe(200);
+    expect(await jobs()).toHaveLength(1);
+  });
 });
 
 // A fila de verdade (pg-boss): a última tentativa que falha chama o alerta, e a que dá certo na segunda não alerta.

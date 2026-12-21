@@ -35,6 +35,9 @@ export class PrismaPaymentConfirmationRepository implements PaymentConfirmationR
         FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
       if (!order) return 'not-found';
       if (order.status === 'PAID' || order.status === 'COMPLETED') {
+        // Outra cobrança já pagou este pedido: esta é um segundo pagamento (a pessoa pagou duas vezes).
+        const stored = await tx.payment.findUnique({ where: { orderId }, select: { asaasPaymentId: true } });
+        if (stored?.asaasPaymentId && stored.asaasPaymentId !== payment.asaasPaymentId) return 'duplicate';
         await this.recordPayment(tx, orderId, payment, paidAt);
         return 'already-paid';
       }
