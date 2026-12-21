@@ -19,7 +19,7 @@ describe('US-055 — O pagamento confirmado vira pedido pago', () => {
   const v: Record<string, string> = {};
 
   beforeAll(async () => {
-    t = await startTestApp([], { paymentGateway: asaas.asGateway(), storageGateway: new FakeStorage(), env: { ASAAS_WEBHOOK_TOKEN: WEBHOOK_TOKEN } });
+    t = await startTestApp([], { paymentGateway: asaas.asGateway(), storageGateway: new FakeStorage(), env: { ASAAS_WEBHOOK_TOKEN: WEBHOOK_TOKEN, RUN_WORKER: 'false' } });
     const categoria = await createCategory(t.prisma, 'vestidos');
     const ana = await createStore(t, 'Ana', categoria);
     const bruno = await createStore(t, 'Bruno', categoria);

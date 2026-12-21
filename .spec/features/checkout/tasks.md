@@ -57,7 +57,7 @@
   - Porta: `cancelCheckout` (para a falha e a expiração). Sem `findCheckoutByReference`: a API do Asaas não lista nem consulta Checkout (ASM-054). A gravação do sandbox espera a chave.
   - Feito assim (Backend, revisado): a falha libera as reservas (em ordem de `variant_id`, a mesma da reserva) e marca `PAYMENT_FAILED` numa transação, com `UPDATE` condicional (o pago nunca é desfeito); `GET /v1/checkout/{orderId}/status` só do dono (404 igual para o de outra pessoa), `no-store`, com o link só enquanto vale; `claim_id` na chave de idempotência e folga de 2 min no reaproveitamento. **Prova por mutação:** 21 defeitos, 21 pegos.
 
-## T-047 — Expiração das reservas [pendente]
+## T-047 — Expiração das reservas [concluida]
 - Refs: US-053, AC-167, AC-168
 - Arquivos: apps/api/src/modules/checkout/checkout.module.ts, apps/api/src/modules/checkout/application/expire-orders.use-case.ts, apps/api/src/modules/checkout/application/order.repository.ts, apps/api/src/modules/checkout/infra/prisma-order.repository.ts, apps/api/test/checkout-expiration.e2e-spec.ts
 - Notas:
@@ -68,6 +68,11 @@
   - Sugestão do Revisor (T-046): travar na mesma ordem do `releaseReservations` (pedido, reservas, variantes por id).
   - A outbox já existe (T-049): ao expirar, gravar o `OrderExpired` com `appendOrderEvent(tx, 'OrderExpired', orderId)` na mesma transação e, depois do commit, `OutboxRelay.wake()`. Arquivos a mais: os de `apps/api/src/shared/outbox`, só para usar.
   - O cancelamento no Asaas vai num job próprio (`checkout.cancel-checkout`), com as novas tentativas da fila: a falha do Asaas não segura a expiração.
+  - Feito assim (Backend, revisado duas vezes):
+    - `checkout.expire-orders` (cron de minuto) expira um pedido por transação: trava o pedido, `UPDATE` condicional em `PENDING_PAYMENT`/`PAYMENT_FAILED` vencido (o pago nunca expira, AC-168), solta as reservas `ACTIVE` por id, grava `OrderExpired` só se soltou alguma (o `PAYMENT_FAILED` da T-046 expira em silêncio) e acorda o relay. O Checkout é cancelado em `checkout.cancel-checkout` (5 tentativas, espera dobrando).
+    - Pedido novo substitui o pendente anterior da mesma pessoa, na mesma transação e sem e-mail; a conferência de estoque conta o que ela já segura (com 1 unidade, ela recebia OUT_OF_STOCK pela própria reserva). Quem decide é o `UPDATE` condicional, depois de soltar as reservas antigas.
+    - **Revisor, 2 ajustes antes do merge:** travar as variantes soltas e reservadas numa passada só, em ordem de id (havia risco de deadlock 40P01), e não mandar "pagamento não concluído" do pedido que o Asaas já tinha falhado. Os testes que mexem em prazos sobem com `RUN_WORKER=false`, para o cron não expirar pedidos no meio.
+    - **Prova por mutação:** 27 defeitos, 27 pegos (mais 3 equivalentes descartados).
 
 ## T-048 — Site: checkout e confirmação [pendente]
 - Refs: US-054, AC-169, AC-170, AC-171
