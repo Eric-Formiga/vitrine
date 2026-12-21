@@ -5,17 +5,18 @@
   "type": "module",
   "scripts": {
     "postinstall": "prisma generate",
-    "dev": "nest start --watch",
-    "build": "nest build",
+    "dev": "pnpm build:deps && nest start --watch",
+    "build": "pnpm build:deps && nest build",
     "start": "node dist/main.js",
     "start:worker": "node dist/worker.js",
     "db:migrate": "prisma migrate dev && prisma generate",
     "lint": "eslint --config ../../packages/config/eslint.config.mjs src test",
-    "typecheck": "tsc --noEmit",
-    "seed:admin": "nest build && node dist/scripts/seed-admin.js",
-    "db:seed": "nest build && node dist/scripts/seed-categories.js",
-    "db:seed:demo": "nest build && node dist/scripts/seed-demo.js",
-    "api:generate": "nest build && node dist/scripts/generate-openapi.js"
+    "typecheck": "pnpm build:deps && tsc --noEmit",
+    "seed:admin": "pnpm run build && node dist/scripts/seed-admin.js",
+    "db:seed": "pnpm run build && node dist/scripts/seed-categories.js",
+    "db:seed:demo": "pnpm run build && node dist/scripts/seed-demo.js",
+    "api:generate": "pnpm run build && node dist/scripts/generate-openapi.js",
+    "build:deps": "pnpm --filter @vitrine/emails build"
   },
   "dependencies": {
     "@clerk/backend": "^3.26.5",

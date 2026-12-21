@@ -95,6 +95,16 @@ describe('US-058 — Comprador e lojas recebem os e-mails', () => {
     expect(daAna.text).not.toContain('Saia Plissada');
     expect(daAna.text).toContain('24/12/2026');
     for (const email of sent()) expect(email.text.length).toBeGreaterThan(0);
+
+    // Comprador com a conta excluída: as lojas ainda recebem, para enviar o pedido.
+    send.mockClear();
+    await t.prisma.user.update({ where: { id: dani.id }, data: { deletedAt: new Date() } });
+    try {
+      await emails.execute('OrderPaid', { eventId: randomUUID(), orderId });
+      expect(sent().map((e) => e.to).sort()).toEqual(lojas.map((l) => l.user.email).sort());
+    } finally {
+      await t.prisma.user.update({ where: { id: dani.id }, data: { deletedAt: null } });
+    }
   });
 
   // Dado: o mesmo OrderPaid processado duas vezes, e um envio que falha no meio
@@ -118,6 +128,12 @@ describe('US-058 — Comprador e lojas recebem os e-mails', () => {
     expect(new Set(destinatarios.slice(2)).size).toBe(2);
     expect(destinatarios.slice(2)).not.toContain(destinatarios[0]);
     expect(await t.prisma.notification.count({ where: { sentAt: { not: null } } })).toBe(3);
+    // A nova tentativa do e-mail que falhou leva a mesma chave ao provedor.
+    expect(sent()[2]!.idempotencyKey).toBe(sent()[1]!.idempotencyKey);
+    expect(new Set(sent().map((e) => e.idempotencyKey)).size).toBe(3);
+    // LGPD: a tabela guarda o hash do destinatário, nunca o e-mail.
+    const chaves = await t.prisma.notification.findMany({ select: { key: true } });
+    for (const { key } of chaves) expect(key).toMatch(/^notification:[0-9a-f-]{36}:order-paid-(buyer|seller):[0-9a-f]{64}$/);
 
     const [fila] = await t.prisma.$queryRaw<{ retry_limit: number; retry_backoff: boolean }[]>`SELECT retry_limit, retry_backoff FROM pgboss.queue WHERE name = 'events.OrderPaid'`;
     expect(fila).toEqual({ retry_limit: 5, retry_backoff: true });

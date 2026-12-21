@@ -62,11 +62,11 @@ export class PrismaNotificationRepository implements NotificationRepository {
 
   async orderPaid(orderId: string): Promise<OrderPaidMessages | null> {
     const order = await this.prisma.order.findUnique({ where: { id: orderId }, select: PAID_ORDER });
-    if (!order || order.user.deletedAt) return null;
+    if (!order) return null;
     const paidAt = order.paidAt ?? new Date();
     const stores = order.sellerOrders.map((row) => ({ row, data: storeOrder(row, paidAt) }));
     return {
-      buyer: {
+      buyer: order.user.deletedAt ? null : {
         email: order.user.email,
         data: { buyerName: order.user.name ?? 'cliente', orderCode: order.number, orderUrl: this.orderUrl(order.id), paidAt, stores: stores.map((s) => s.data), totalCents: order.grandTotalCents },
       },

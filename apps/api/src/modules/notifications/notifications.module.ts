@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Logger, Module } from '@nestjs/common';
 
 import { ENV } from '../../shared/config/config.module.js';
 import type { Env } from '../../shared/config/env.js';
@@ -10,7 +10,11 @@ import { PrismaNotificationRepository } from './infra/prisma-notification.reposi
 import { ResendMailer } from './infra/resend.mailer.js';
 
 /** AC-180: com a chave do Resend, envia de verdade; sem ela, só no log. */
-export const mailerFor = (env: Env): Mailer => (env.RESEND_API_KEY ? new ResendMailer(env) : new ConsoleMailer());
+export function mailerFor(env: Env): Mailer {
+  if (env.RESEND_API_KEY) return new ResendMailer(env);
+  if (env.NODE_ENV === 'production') new Logger('E-mails').warn('sem RESEND_API_KEY em produção: os e-mails do pedido vão só para o log');
+  return new ConsoleMailer();
+}
 
 // E-mails transacionais (spec 09, feature confirmacao): consome os eventos do pedido da outbox.
 @Module({

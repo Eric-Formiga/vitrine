@@ -7,7 +7,8 @@ export interface Recipient<T> {
 }
 
 export interface OrderPaidMessages {
-  buyer: Recipient<OrderPaidBuyerData>;
+  /** Nulo se a conta do comprador foi excluída: as lojas ainda recebem, para enviar o pedido. */
+  buyer: Recipient<OrderPaidBuyerData> | null;
   sellers: Recipient<OrderPaidSellerData>[];
 }
 

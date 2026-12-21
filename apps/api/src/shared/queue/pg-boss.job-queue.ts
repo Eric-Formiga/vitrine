@@ -94,7 +94,10 @@ export class PgBossJobQueue implements JobQueue, OnApplicationBootstrap, BeforeA
   private async ensureQueue(queue: string): Promise<void> {
     if (this.createdQueues.has(queue)) return;
     const options = this.options.get(queue);
-    await this.boss.createQueue(queue, options && { retryLimit: options.retryLimit, retryDelay: options.retryDelaySeconds, retryBackoff: options.retryBackoff });
+    const retry = options && { retryLimit: options.retryLimit, retryDelay: options.retryDelaySeconds, retryBackoff: options.retryBackoff };
+    await this.boss.createQueue(queue, retry);
+    // createQueue não mexe numa fila que já existe: as opções novas valem pelo updateQueue.
+    if (retry) await this.boss.updateQueue(queue, retry);
     this.createdQueues.add(queue);
   }
 

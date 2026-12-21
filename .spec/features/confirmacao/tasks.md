@@ -56,6 +56,9 @@
     - O Resend é chamado por `fetch`, sem SDK. O log do `ConsoleMailer` leva só o assunto e o destinatário mascarado.
     - Limite conhecido: dois trabalhadores com o mesmo evento no mesmo instante podem mandar o mesmo e-mail duas vezes, porque a chave não segura uma trava durante o envio (seria I/O externo dentro de transação). O `singletonKey` do relay (T-049) evita o evento em dobro na fila.
     - **Prova por mutação:** 5 defeitos injetados (sem idempotência, lojas sem e-mail, nunca marca enviado, fila sem novas tentativas, sempre o log); os 5 pegos.
+    - **Revisor, 2 bloqueios corrigidos:** (1) a chave guardava o e-mail em texto, para sempre, furando a exclusão da LGPD: agora leva o SHA-256 do destinatário; (2) a API importava o `dist` do pacote, que só nasce no build: `dev`, `build`, `typecheck` e os scripts de seed da API constroem o pacote antes.
+    - Sugestões aceitas: a chave (em hash) vai também ao Resend como `Idempotency-Key`, o que fecha o limite acima por 24 horas; comprador excluído não derruba os e-mails das lojas; fila que já existe recebe as opções novas (`updateQueue`); produção sem `RESEND_API_KEY` avisa na subida.
+    - Mais 3 defeitos injetados nas correções; os 3 pegos.
 
 ## T-053 — Corrida pelo último item e script do k6 [concluida]
 - Refs: US-059, AC-181

@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { type Email, latePaymentRefundedEmail, orderExpiredEmail, orderPaidBuyerEmail, orderPaidSellerEmail } from '@vitrine/emails';
 
@@ -14,6 +16,15 @@ interface Delivery {
 }
 
 /** AC-179: até 5 novas tentativas, com espera crescente a partir de 30 s. */
+/**
+ * `notification:{evento}:{modelo}:{sha256 do e-mail}`. O e-mail não entra em texto: a tabela
+ * guarda as chaves para sempre, e a conta excluída (LGPD) não pode deixar o endereço para trás.
+ */
+export function notificationKey(eventId: string, template: string, to: string): string {
+  const recipient = createHash('sha256').update(to.trim().toLowerCase()).digest('hex');
+  return `notification:${eventId}:${template}:${recipient}`;
+}
+
 export const EMAIL_RETRY = { retryLimit: 5, retryDelaySeconds: 30, retryBackoff: true } as const;
 
 // Os e-mails do pedido (feature confirmacao, AC-178 a AC-180): cada evento da outbox vira os
@@ -43,10 +54,10 @@ export class SendOrderEmailsUseCase implements OnModuleInit {
   }
 
   private async deliver(eventId: string, { template, to, render }: Delivery): Promise<void> {
-    const key = `notification:${eventId}:${template}:${to}`;
+    const key = notificationKey(eventId, template, to);
     if (!(await this.notifications.claim(key, template))) return;
     const email = await render();
-    await this.mailer.send({ to, ...email });
+    await this.mailer.send({ to, ...email, idempotencyKey: createHash('sha256').update(key).digest('hex') });
     await this.notifications.markSent(key);
   }
 
@@ -66,7 +77,7 @@ export class SendOrderEmailsUseCase implements OnModuleInit {
     if (!messages) return [];
     const { buyer, sellers } = messages;
     return [
-      { template: 'order-paid-buyer', to: buyer.email, render: () => orderPaidBuyerEmail(buyer.data) },
+      ...(buyer ? [{ template: 'order-paid-buyer', to: buyer.email, render: () => orderPaidBuyerEmail(buyer.data) }] : []),
       ...sellers.map((seller) => ({ template: 'order-paid-seller', to: seller.email, render: () => orderPaidSellerEmail(seller.data) })),
     ];
   }

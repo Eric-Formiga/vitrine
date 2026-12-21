@@ -13,10 +13,11 @@ const TIMEOUT_MS = 10_000;
 export class ResendMailer implements Mailer {
   constructor(@Inject(ENV) private readonly env: Env) {}
 
-  async send({ to, subject, html, text }: OutgoingEmail): Promise<void> {
+  async send({ to, subject, html, text, idempotencyKey }: OutgoingEmail): Promise<void> {
     const response = await fetch(RESEND_URL, {
       method: 'POST',
-      headers: { authorization: `Bearer ${this.env.RESEND_API_KEY}`, 'content-type': 'application/json' },
+      // O Resend ignora, por 24 horas, um segundo envio com a mesma chave.
+      headers: { authorization: `Bearer ${this.env.RESEND_API_KEY}`, 'content-type': 'application/json', 'idempotency-key': idempotencyKey },
       body: JSON.stringify({ from: this.env.EMAIL_FROM, to: [to], subject, html, text }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

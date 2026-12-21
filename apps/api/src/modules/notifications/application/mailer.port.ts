@@ -4,6 +4,8 @@ export interface OutgoingEmail {
   subject: string;
   html: string;
   text: string;
+  /** O mesmo em toda nova tentativa do mesmo e-mail: o provedor não manda duas vezes. */
+  idempotencyKey: string;
 }
 
 export interface Mailer {
