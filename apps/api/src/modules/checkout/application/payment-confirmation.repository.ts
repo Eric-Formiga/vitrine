@@ -10,21 +10,25 @@ export interface ConfirmedPayment {
 /**
  * - `paid`: o pedido virou pago agora (estoque baixado, carrinho limpo, `OrderPaid` na outbox);
  * - `already-paid`: já estava pago (aviso repetido ou o RECEIVED depois do CONFIRMED): só o pagamento é atualizado;
+ * - `duplicate`: já estava pago por outra cobrança: esta é um segundo pagamento e volta (sugestão do Revisor na T-051);
  * - `amount-mismatch`: o valor pago difere do total: o pedido não muda e o pagamento é estornado (T-051);
  * - `late`: o pedido não pode mais ser pago (expirado, ou sem reserva ativa): o pagamento é estornado (T-051);
  * - `not-found`: nenhum pedido com essa referência.
  */
-export type ConfirmOutcome = 'paid' | 'already-paid' | 'amount-mismatch' | 'late' | 'not-found';
+export type ConfirmOutcome = 'paid' | 'already-paid' | 'duplicate' | 'amount-mismatch' | 'late' | 'not-found';
 
 /** Por que o pagamento é devolvido sem pagar o pedido (AC-175 e o valor diferente do total). */
-export type RefundReason = 'LATE_PAYMENT' | 'AMOUNT_MISMATCH';
+export type RefundReason = 'LATE_PAYMENT' | 'AMOUNT_MISMATCH' | 'DUPLICATE_PAYMENT';
+
+/** Os motivos gravados em `payments`: o segundo pagamento de um pedido pago não tem linha própria, então não é gravado. */
+export type RecordedRefundReason = Exclude<RefundReason, 'DUPLICATE_PAYMENT'>;
 
 export interface RecordedRefund {
   orderId: string;
   asaasPaymentId: string;
   /** O que foi estornado, em centavos. */
   amountCents: number;
-  reason: RefundReason;
+  reason: RecordedRefundReason;
   refundedAt: Date;
 }
 

@@ -75,6 +75,7 @@ export class ConfirmPaymentUseCase implements OnModuleInit {
       this.relay.wake();
       this.logger.log({ orderId, paymentId: payment.asaasPaymentId, msg: 'pedido pago' });
     }
+    if (outcome === 'duplicate') await this.refund(orderId, payment, 'DUPLICATE_PAYMENT', 'segundo pagamento de um pedido já pago');
     if (outcome === 'amount-mismatch') await this.refund(orderId, payment, 'AMOUNT_MISMATCH', 'valor pago diferente do total do pedido');
     if (outcome === 'late') await this.refund(orderId, payment, 'LATE_PAYMENT', 'pagamento de um pedido que não pode mais ser pago (expirado ou sem reserva)');
   }

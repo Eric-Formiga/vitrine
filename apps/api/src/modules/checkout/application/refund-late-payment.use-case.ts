@@ -23,6 +23,7 @@ export const REFUND_RETRY = { retryLimit: 6, retryDelaySeconds: 10, retryBackoff
 const DESCRIPTION: Record<RefundReason, string> = {
   LATE_PAYMENT: 'Pagamento recebido depois que a reserva do pedido venceu',
   AMOUNT_MISMATCH: 'Pagamento de valor diferente do total do pedido',
+  DUPLICATE_PAYMENT: 'Segundo pagamento de um pedido que já estava pago',
 };
 
 // AC-175: estorna por inteiro o pagamento que não pagou o pedido (chegou depois de a reserva vencer, ou com valor
@@ -59,6 +60,11 @@ export class RefundLatePaymentUseCase {
     // A conta do Asaas pode exigir autorizar "ações críticas": o estorno existe, mas o dinheiro só sai depois.
     if (current.refunds.some((r) => r.status === 'AWAITING_AUTHORIZATION')) {
       this.logger.error({ orderId, asaasPaymentId, msg: 'ALERTA: autorizar o estorno no painel do Asaas; o dinheiro só sai depois' });
+    }
+    // O segundo pagamento não tem linha em payments (a do pedido é a do pagamento que valeu): só o log.
+    if (reason === 'DUPLICATE_PAYMENT') {
+      this.logger.warn({ orderId, asaasPaymentId, amountCents: payment.amountCents, msg: 'segundo pagamento estornado; o pedido continua pago pelo primeiro' });
+      return;
     }
     const recorded = await this.payments.recordRefund({ orderId, asaasPaymentId, amountCents: payment.amountCents, reason, refundedAt: new Date() });
     this.afterRecord(orderId, asaasPaymentId, recorded);
