@@ -28,7 +28,8 @@
     - O id do job do pg-boss é o próprio id do evento (`send(..., { id })`), no lugar do `singletonKey`: uma publicação repetida não cria outro job, sem depender da política da fila.
     - O cron do pg-boss vai de minuto em minuto, então as rodadas de 10 s são um `setInterval` (só com `RUN_WORKER`), mais o `wake()` depois de cada gravação.
     - O relay para na primeira falha da rodada: o evento seguinte não sai antes do que falhou (ordem por pedido).
-    - **Prova por mutação:** 4 defeitos injetados (sem trava, segue depois da falha, job sem o id do evento, não marca publicado); os 4 pegos. Tirar só o `SKIP LOCKED`, deixando o `FOR UPDATE`, é equivalente: o segundo relay espera e relê as linhas já publicadas.
+    - **Prova por mutação:** 4 defeitos injetados (sem trava, segue depois da falha, job sem o id do evento, não marca publicado); os 4 pegos.
+    - Sugestões do Revisor aceitas: uma rodada por vez no mesmo processo (o tick e o `wake` não se atropelam: sem isso, um evento posterior poderia sair antes de um que falhou), o intervalo limpo antes de o pg-boss parar, o AC-176 alinhado ao payload (só o id do pedido) e a migração renomeada (tinha o mesmo prefixo da `add_claim_id`). Mais 1 defeito (sem a trava da rodada): pego. Os consumidores não dependem da ordem: o pg-boss não consome em ordem. Tirar só o `SKIP LOCKED`, deixando o `FOR UPDATE`, é equivalente: o segundo relay espera e relê as linhas já publicadas.
 
 ## T-050 — Webhook: pedido pago e cartão recusado [pendente]
 - Refs: US-055, AC-172, AC-173, AC-174

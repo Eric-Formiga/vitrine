@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown } from '@nestjs/common';
+import { type BeforeApplicationShutdown, Inject, Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
 
 import { ENV } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
@@ -27,9 +27,11 @@ export interface RelayRound {
 // de cada gravação (`wake`). Dois relays ao mesmo tempo não pegam o mesmo evento (`SKIP LOCKED`),
 // e o id do job é o id do evento: uma publicação repetida não cria outro job.
 @Injectable()
-export class OutboxRelay implements OnApplicationBootstrap, OnApplicationShutdown {
+export class OutboxRelay implements OnApplicationBootstrap, BeforeApplicationShutdown {
   private readonly logger = new Logger('Outbox');
   private timer?: NodeJS.Timeout;
+  /** A rodada em andamento neste processo: uma por vez, para a ordem valer (sugestão do Revisor). */
+  private running?: Promise<RelayRound>;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -43,7 +45,8 @@ export class OutboxRelay implements OnApplicationBootstrap, OnApplicationShutdow
     this.timer.unref();
   }
 
-  onApplicationShutdown(): void {
+  // Antes de o pg-boss parar (o beforeApplicationShutdown dele roda junto): nenhuma rodada nova.
+  beforeApplicationShutdown(): void {
     clearInterval(this.timer);
   }
 
@@ -52,7 +55,13 @@ export class OutboxRelay implements OnApplicationBootstrap, OnApplicationShutdow
     this.publishPending().catch((error: Error) => this.logger.warn(`outbox: rodada interrompida (${error.message})`));
   }
 
-  async publishPending(): Promise<RelayRound> {
+  /** Uma rodada. Se já há uma em andamento neste processo, devolve a mesma, sem abrir outra. */
+  publishPending(): Promise<RelayRound> {
+    this.running ??= this.round().finally(() => (this.running = undefined));
+    return this.running;
+  }
+
+  private async round(): Promise<RelayRound> {
     return this.prisma.$transaction(
       async (tx) => {
         const pending = await tx.$queryRaw<PendingEvent[]>`

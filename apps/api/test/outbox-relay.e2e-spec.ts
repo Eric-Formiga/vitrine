@@ -4,6 +4,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, type MockInstanc
 
 import { appendOrderEvent } from '../src/shared/outbox/outbox.js';
 import { OutboxRelay } from '../src/shared/outbox/outbox-relay.js';
+import { ENV } from '../src/shared/config/config.module.js';
+import type { Env } from '../src/shared/config/env.js';
 import { JOB_QUEUE, type JobQueue } from '../src/shared/queue/job-queue.port.js';
 import { startTestApp, type TestApp } from './support/admin-test-kit.js';
 
@@ -78,11 +80,27 @@ describe('US-057 — Os fatos saem uma vez, nem que o servidor caia', () => {
       return 'job';
     });
 
-    const rodadas = await Promise.all([relay.publishPending(), relay.publishPending()]);
+    // Dois processos: duas instâncias do relay, cada uma com a sua transação.
+    const outroProcesso = new OutboxRelay(t.prisma, queue, t.app.get<Env>(ENV));
+    const rodadas = await Promise.all([relay.publishPending(), outroProcesso.publishPending()]);
 
     expect(rodadas.reduce((sum, r) => sum + r.published, 0)).toBe(30);
     expect(new Set(sentIds()).size).toBe(30);
     expect(sentIds()).toHaveLength(30);
+  });
+
+  it('AC-177: no mesmo processo, uma rodada por vez (o tick e o wake não se atropelam) @spec:AC-177', async () => {
+    const ids = [await append('OrderPaid'), await append('OrderPaid')];
+    send.mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return 'job';
+    });
+
+    const [primeira, segunda] = [relay.publishPending(), relay.publishPending()];
+
+    expect(segunda).toBe(primeira);
+    expect(await primeira).toEqual({ published: 2, failed: false });
+    expect(sentIds()).toEqual(ids);
   });
 
   it('AC-177: fila fora do ar: o evento fica, com a tentativa contada, e nada passa na frente dele @spec:AC-177', async () => {
