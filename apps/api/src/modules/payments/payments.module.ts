@@ -3,6 +3,7 @@ import { type DynamicModule, Module } from '@nestjs/common';
 import { ENV } from '../../shared/config/config.module.js';
 import type { Env } from '../../shared/config/env.js';
 import { ASAAS_EVENT_REPOSITORY } from './application/asaas-event.repository.js';
+import { PaymentEvents } from './application/payment-events.js';
 import { PAYMENT_GATEWAY, type PaymentGateway } from './application/payment-gateway.port.js';
 import { RecordAsaasEventUseCase } from './application/record-asaas-event.use-case.js';
 import { AsaasWebhookController } from './http/asaas-webhook.controller.js';
@@ -37,8 +38,9 @@ export class PaymentsModule {
             },
         { provide: ASAAS_EVENT_REPOSITORY, useClass: PrismaAsaasEventRepository },
         RecordAsaasEventUseCase,
+        PaymentEvents,
       ],
-      exports: [PAYMENT_GATEWAY],
+      exports: [PAYMENT_GATEWAY, PaymentEvents],
     };
   }
 }

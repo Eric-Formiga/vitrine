@@ -19,7 +19,7 @@ export interface TestApp {
 // `storageGateway`, o Supabase Storage (ex.: o FakeStorage do storage-test-kit).
 export async function startTestApp(
   imports: ModuleMetadata['imports'] = [],
-  { paymentGateway, storageGateway }: { paymentGateway?: PaymentGateway; storageGateway?: StorageGateway } = {},
+  { paymentGateway, storageGateway, env = {} }: { paymentGateway?: PaymentGateway; storageGateway?: StorageGateway; env?: Record<string, string> } = {},
 ): Promise<TestApp> {
   const db = await startTestDatabase();
   const app = await createApp({
@@ -28,6 +28,7 @@ export async function startTestApp(
       DATABASE_URL: db.url,
       CLERK_JWT_KEY: TEST_JWT_PUBLIC_KEY,
       CLERK_AUTHORIZED_PARTIES: TEST_WEB_ORIGIN,
+      ...env,
     },
     imports,
     paymentGateway,

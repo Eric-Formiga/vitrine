@@ -46,7 +46,7 @@ Como comprador, quero que o pedido seja confirmado assim que eu pagar, sem depen
 
 - **Dado** um pedido `PENDING_PAYMENT` com duas lojas e o Checkout criado
 - **Quando** chega o aviso `PAYMENT_CONFIRMED` (cartão) ou `PAYMENT_RECEIVED` (Pix) e a reconsulta na API do Asaas confirma o pagamento, com o pedido na referência
-- **Então** o pedido fica `PAID` com `paid_at`, o `payments` fica com o id do pagamento, a forma, o valor líquido e a situação; cada sub-pedido fica `PAID` com o prazo de envio de 3 dias úteis (RN-8)
+- **Então** o pedido fica `PAID` com `paid_at`, o `payments` fica com o id do pagamento, a forma, o valor líquido e a situação; cada sub-pedido fica `AWAITING_SHIPMENT` (aguardando o envio) com o prazo de 3 dias úteis (RN-8)
 - **E** as reservas ficam `COMMITTED`, o estoque de cada variante baixa (`stock -= q` e `reserved -= q`) e o carrinho do comprador é esvaziado
 
 #### AC-173 — Aviso repetido, fora de ordem ou mentiroso

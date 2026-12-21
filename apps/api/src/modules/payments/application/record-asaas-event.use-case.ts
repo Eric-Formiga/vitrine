@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { ASAAS_EVENT_REPOSITORY, type AsaasEventRepository } from './asaas-event.repository.js';
+import { PaymentEvents } from './payment-events.js';
 import { PAYMENT_GATEWAY, type Payment, type PaymentGateway, type PixTransfer } from './payment-gateway.port.js';
 
 /** O que a Vitrine aproveita de um aviso: o id do evento, o tipo e o id do objeto. Nada mais. */
@@ -17,8 +18,8 @@ export type AsaasEventOutcome =
 
 // Processa um aviso do Asaas uma vez só (spec 05, ADR-0011). O conteúdo do aviso não é
 // confiável para decidir nada: ele só diz "algo mudou no objeto X". O estado é sempre
-// buscado na API do Asaas. Aqui (spike) só registra e reconsulta; reagir ao pagamento
-// (marcar pedido pago etc.) é da Fase 2.
+// buscado na API do Asaas. O pagamento reconsultado vai para quem se inscreveu em PaymentEvents
+// (o checkout, feature confirmacao).
 @Injectable()
 export class RecordAsaasEventUseCase {
   private readonly logger = new Logger('AvisosAsaas');
@@ -26,6 +27,7 @@ export class RecordAsaasEventUseCase {
   constructor(
     @Inject(ASAAS_EVENT_REPOSITORY) private readonly events: AsaasEventRepository,
     @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
+    private readonly paymentEvents: PaymentEvents,
   ) {}
 
   async execute(notice: AsaasEventNotice): Promise<AsaasEventOutcome> {
@@ -36,6 +38,8 @@ export class RecordAsaasEventUseCase {
     }
 
     const current = await this.reconsult(notice);
+    // O pagamento reconsultado vai a quem reage a ele (o checkout marca o pedido como pago).
+    if (notice.paymentId && current) await this.paymentEvents.publish({ eventType: notice.type, payment: current as Payment });
     await this.events.markProcessed(notice.id);
     this.logger.log({
       eventId: notice.id,
