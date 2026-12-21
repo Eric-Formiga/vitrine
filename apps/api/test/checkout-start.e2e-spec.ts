@@ -13,6 +13,7 @@ import {
 } from '../src/modules/checkout/application/order.repository.js';
 import { StartCheckoutUseCase } from '../src/modules/checkout/application/start-checkout.use-case.js';
 import { InsufficientStockError, ItemUnavailableError, PriceChangedError } from '../src/modules/checkout/domain/checkout-errors.js';
+import { JOB_QUEUE, type JobQueue } from '../src/shared/queue/job-queue.port.js';
 import { fingerprintOf, type OrderDraft } from '../src/modules/checkout/domain/order.js';
 import { createPerson, startTestApp, type TestApp, type TestPerson } from './support/admin-test-kit.js';
 import { cartApi, variantIds } from './support/cart-test-kit.js';
@@ -428,7 +429,7 @@ describe('US-051 — O comprador transforma o carrinho num pedido', () => {
       shippingOf: (ids) => real.shippingOf(ids),
       commissionBpsOf: (ids) => real.commissionBpsOf(ids),
     };
-    return new StartCheckoutUseCase(leitor, t.app.get<OrderRepository>(ORDER_REPOSITORY), t.app.get<IdempotencyStore>(IDEMPOTENCY_STORE), gateway.asGateway(), storage, 'http://localhost:3000');
+    return new StartCheckoutUseCase(leitor, t.app.get<OrderRepository>(ORDER_REPOSITORY), t.app.get<IdempotencyStore>(IDEMPOTENCY_STORE), gateway.asGateway(), storage, 'http://localhost:3000', t.app.get<JobQueue>(JOB_QUEUE));
   }
 
   // Dado: a conferência passou e, antes de reservar, a loja muda o preço do vestido
@@ -507,6 +508,7 @@ describe('US-051 — O comprador transforma o carrinho num pedido', () => {
       gateway.asGateway(),
       storage,
       null,
+      t.app.get<JobQueue>(JOB_QUEUE),
     );
 
     await expect(semSite.execute({ userId: dani.id, addressId: daniAddress, key: randomUUID() })).rejects.toThrow(/SITE_URL/);

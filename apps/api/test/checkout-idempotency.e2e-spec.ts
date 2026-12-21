@@ -421,6 +421,9 @@ describe('US-051 — Clicar duas vezes nunca cobra duas vezes', () => {
     const impressao = (await t.prisma.order.findUniqueOrThrow({ where: { id: velho.body.orderId } })).fingerprint;
     await t.prisma.order.updateMany({ where: { id: { in: [meio.body.orderId, novo.body.orderId] } }, data: { fingerprint: impressao } });
     await t.prisma.payment.delete({ where: { orderId: novo.body.orderId } });
+    // Cada pedido novo expira o pendente anterior (T-047); aqui os três voltam a pendentes, como ficariam
+    // se as três requisições tivessem corrido juntas.
+    await t.prisma.order.updateMany({ data: { status: 'PENDING_PAYMENT' } });
     await t.prisma.cartItem.updateMany({ data: { quantity: 1 } });
 
     const outraVez = await comDani('o4');

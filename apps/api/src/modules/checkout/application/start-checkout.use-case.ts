@@ -2,12 +2,14 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
+import { JOB_QUEUE, type JobQueue } from '../../../shared/queue/job-queue.port.js';
 import { regionOfZip } from '../../../shared/text/zip-region.js';
 import { AddressNotFoundError } from '../../addresses/domain/address-errors.js';
 import { type CartLine, reviewCart } from '../../cart/domain/cart-review.js';
 import { quoteShipping, type ShippingQuote } from '../../cart/domain/shipping-quote.js';
 import { STORAGE_GATEWAY, type StorageGateway } from '../../media/application/storage-gateway.port.js';
 import { PAYMENT_GATEWAY, type PaymentGateway, type CheckoutItem, type HostedCheckout } from '../../payments/application/payment-gateway.port.js';
+import { enqueueCheckoutCancellations } from './expire-orders.use-case.js';
 import { IdempotencyConflictError, PaymentProviderUnavailableError, RequestInProgressError } from '../domain/checkout-errors.js';
 import { IDEMPOTENCY_POLL_MS, IDEMPOTENCY_WAIT_MS, requestHashOf } from '../domain/idempotency.js';
 import {
@@ -73,6 +75,7 @@ export class StartCheckoutUseCase {
     @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
     @Inject(STORAGE_GATEWAY) private readonly storage: StorageGateway,
     @Inject(CHECKOUT_SITE_URL) private readonly siteUrl: string | null,
+    @Inject(JOB_QUEUE) private readonly queue: JobQueue,
   ) {}
 
   async execute({ userId, addressId, key }: StartCheckoutCommand): Promise<StartedCheckout> {
@@ -127,6 +130,8 @@ export class StartCheckoutUseCase {
 
   private async create(draft: OrderDraft, siteUrl: string): Promise<StartedCheckout> {
     const placed = await this.orders.place(draft);
+    // O pedido anterior da pessoa expirou junto: ninguém mais deve poder pagar na página dele.
+    await enqueueCheckoutCancellations(this.queue, placed.superseded, this.log);
     const hosted = await this.openCheckout(placed.orderId, draft, siteUrl);
     try {
       await this.orders.recordPayment(placed.orderId, {

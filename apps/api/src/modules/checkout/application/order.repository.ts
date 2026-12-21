@@ -18,9 +18,17 @@ export interface CheckoutReader {
 
 export const CHECKOUT_READER = Symbol('CHECKOUT_READER');
 
+/** Um pedido que deixou de segurar estoque, e o Checkout dele no Asaas, que precisa ser cancelado (se chegou a existir). */
+export interface ExpiredOrder {
+  orderId: string;
+  checkoutId: string | null;
+}
+
 export interface PlacedOrder {
   orderId: string;
   number: string;
+  /** Os pedidos pendentes anteriores da mesma pessoa, que este pedido novo substituiu (a reserva deles foi solta). */
+  superseded: ExpiredOrder[];
 }
 
 /** O pedido já criado, como a resposta do checkout o mostra. */
@@ -44,7 +52,9 @@ export interface OrderRepository {
   /**
    * Numa transação só: reserva cada variante (`UPDATE ... WHERE stock - reserved >= q`, no banco) e
    * cria o pedido, os sub-pedidos, os itens e as reservas. Se uma reserva não couber, nada fica:
-   * lança `InsufficientStockError` (ou `ItemUnavailableError`, se a variante saiu da grade).
+   * lança `InsufficientStockError` (ou `ItemUnavailableError`, se a variante saiu da grade). Antes de reservar, o
+   * pedido pendente anterior da mesma pessoa (outro carrinho ou endereço) expira na mesma transação: o estoque
+   * que ele segurava volta a valer para o pedido novo.
    */
   place(draft: OrderDraft): Promise<PlacedOrder>;
   /** Liga o pedido ao Checkout do Asaas. */
@@ -60,6 +70,13 @@ export interface OrderRepository {
    * (pago, expirado) não é desfeito: devolve falso e não mexe em nada.
    */
   failPayment(orderId: string): Promise<boolean>;
+  /** AC-167: os pedidos aguardando (ou com a tentativa falha) cuja reserva já venceu, os mais antigos primeiro. */
+  dueForExpiration(limit: number): Promise<string[]>;
+  /**
+   * AC-167, AC-168: expira o pedido numa transação só (`UPDATE ... WHERE status IN (...)`: quem perde a corrida
+   * com o pagamento, ou com outra expiração, não faz nada e recebe nulo) e solta as reservas ativas dele.
+   */
+  expire(orderId: string): Promise<ExpiredOrder | null>;
   /** AC-166: a situação do pedido da pessoa; nulo se não existe ou é de outra. */
   statusOf(userId: string, orderId: string): Promise<OrderStatusSnapshot | null>;
 }

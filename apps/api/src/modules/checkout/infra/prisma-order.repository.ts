@@ -4,12 +4,14 @@ import { Injectable } from '@nestjs/common';
 
 import { type Prisma } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../shared/prisma/prisma.service.js';
+import { appendOrderEvent } from '../../../shared/outbox/outbox.js';
 import { ACTIVE_VARIANT, VISIBLE_PRODUCT } from '../../../shared/storefront/for-sale.js';
 import type { CartLine } from '../../cart/domain/cart-review.js';
 import type { StoreShipping } from '../../cart/domain/shipping-quote.js';
 import type {
   CheckoutReader,
   IdempotencyClaim,
+  ExpiredOrder,
   IdempotencyStore,
   NewPayment,
   OrderRepository,
@@ -48,7 +50,7 @@ export class PrismaCheckoutReader implements CheckoutReader {
     const rows = await this.prisma.$queryRaw<LineRow[]>`
       SELECT ci.id AS "itemId", v.id AS "variantId", p.slug AS "productSlug", p.title, cover.path AS "coverPath",
              v.size, v.color, v.price_cents AS "priceCents", v.compare_at_cents AS "compareAtCents",
-             ci.price_seen_cents AS "priceSeenCents", ci.quantity, (v.stock - v.reserved)::int AS free,
+             ci.price_seen_cents AS "priceSeenCents", ci.quantity, (v.stock - v.reserved + COALESCE(own.held, 0))::int AS free,
              (${ACTIVE_VARIANT} AND ${VISIBLE_PRODUCT}) AS sellable, ci.added_at AS "addedAt",
              s.id AS store_id, s.slug AS store_slug, s.store_name
       FROM carts c
@@ -57,6 +59,13 @@ export class PrismaCheckoutReader implements CheckoutReader {
       JOIN products p ON p.id = v.product_id
       JOIN sellers s ON s.id = p.seller_id
       LEFT JOIN product_images cover ON cover.product_id = p.id AND cover.position = 0
+      -- O que a própria pessoa já segura em pedidos aguardando pagamento conta como livre: o pedido novo
+      -- substitui esses (a reserva deles é solta na mesma transação) e não pode ser barrado por elas.
+      LEFT JOIN LATERAL (
+        SELECT SUM(sr.quantity) AS held
+        FROM stock_reservations sr JOIN orders o ON o.id = sr.order_id
+        WHERE sr.variant_id = v.id AND sr.status = 'ACTIVE' AND o.status = 'PENDING_PAYMENT' AND o.user_id = c.user_id
+      ) own ON true
       WHERE c.user_id = ${userId}::uuid`;
     return rows.map(({ store_id, store_slug, store_name, ...line }) => ({ ...line, store: { id: store_id, slug: store_slug, name: store_name } }));
   }
@@ -92,12 +101,14 @@ export class PrismaOrderRepository implements OrderRepository {
 
   place(draft: OrderDraft): Promise<PlacedOrder> {
     return this.prisma.$transaction(async (tx) => {
-      // Reserva primeiro: se não couber, nada foi escrito e o número da sequência não é gasto.
+      // O pedido pendente anterior da pessoa solta o estoque antes: o pedido novo pode precisar dele.
+      const superseded = await supersedePending(tx, draft.userId);
+      // Reserva antes de gastar o número: se não couber, nada foi escrito e a sequência não anda.
       await reserveStock(tx, draft);
       const [sequence] = await tx.$queryRaw<{ n: bigint }[]>`SELECT nextval('order_number_seq') AS n`;
       const number = formatOrderNumber(sequence!.n);
       const order = await tx.order.create({ data: orderData(draft, number), select: { id: true } });
-      return { orderId: order.id, number };
+      return { orderId: order.id, number, superseded };
     });
   }
 
@@ -125,11 +136,38 @@ export class PrismaOrderRepository implements OrderRepository {
   failPayment(orderId: string): Promise<boolean> {
     return this.prisma.$transaction(async (tx) => {
       // O UPDATE condicional decide quem muda o pedido: se ele já foi pago ou expirado, nada é desfeito.
+      await lockOrder(tx, orderId);
       const changed = await tx.$executeRaw`
         UPDATE orders SET status = 'PAYMENT_FAILED', updated_at = now() WHERE id = ${orderId}::uuid AND status = 'PENDING_PAYMENT'`;
       if (changed === 0) return false;
       await releaseReservations(tx, orderId);
       return true;
+    });
+  }
+
+  async dueForExpiration(limit: number): Promise<string[]> {
+    const rows = await this.prisma.$queryRaw<{ id: string }[]>`
+      SELECT id FROM orders
+      WHERE status IN ('PENDING_PAYMENT', 'PAYMENT_FAILED') AND reservation_expires_at <= now()
+      ORDER BY reservation_expires_at, id LIMIT ${limit}`;
+    return rows.map((row) => row.id);
+  }
+
+  expire(orderId: string): Promise<ExpiredOrder | null> {
+    return this.prisma.$transaction(async (tx) => {
+      // A ordem de travas é sempre a mesma: o pedido, depois as reservas dele e as variantes por id. Quem confirma
+      // o pagamento trava o pedido primeiro; se ele chegou antes, o UPDATE condicional abaixo não encontra mais
+      // um pedido aguardando e a expiração não faz nada (AC-168).
+      await lockOrder(tx, orderId);
+      const [row] = await tx.$queryRaw<{ id: string }[]>`
+        UPDATE orders SET status = 'EXPIRED', updated_at = now()
+        WHERE id = ${orderId}::uuid AND status IN ('PENDING_PAYMENT', 'PAYMENT_FAILED') AND reservation_expires_at <= now()
+        RETURNING id`;
+      if (!row) return null;
+      await releaseReservations(tx, orderId);
+      // O fato "pedido expirou" sai pela outbox, na mesma transação: sem a expiração, não há evento.
+      await appendOrderEvent(tx, 'OrderExpired', orderId);
+      return { orderId, checkoutId: await checkoutIdOf(tx, orderId) };
     });
   }
 
@@ -147,6 +185,35 @@ export class PrismaOrderRepository implements OrderRepository {
       checkoutUrl: order.payment?.checkoutUrl ?? null,
     };
   }
+}
+
+/** Trava a linha do pedido até o fim da transação: o primeiro passo de quem muda um pedido e solta as reservas dele. */
+async function lockOrder(tx: Tx, orderId: string): Promise<void> {
+  await tx.$executeRaw`SELECT 1 FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
+}
+
+/** O Checkout do Asaas do pedido, se ele chegou a ter página de pagamento. */
+async function checkoutIdOf(tx: Tx, orderId: string): Promise<string | null> {
+  const payment = await tx.payment.findUnique({ where: { orderId }, select: { asaasCheckoutId: true } });
+  return payment?.asaasCheckoutId ?? null;
+}
+
+/**
+ * Quem começa um pedido novo deixa o pedido pendente anterior para trás (outro carrinho ou outro endereço: o
+ * mesmo teria sido reaproveitado): ele expira e solta o estoque na mesma transação do pedido novo. A ordem de
+ * travas é a de sempre: o pedido, as reservas dele e as variantes por id.
+ */
+async function supersedePending(tx: Tx, userId: string): Promise<ExpiredOrder[]> {
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    UPDATE orders SET status = 'EXPIRED', updated_at = now()
+    WHERE user_id = ${userId}::uuid AND status = 'PENDING_PAYMENT'
+    RETURNING id`;
+  const superseded: ExpiredOrder[] = [];
+  for (const { id } of rows.toSorted((a, b) => (a.id < b.id ? -1 : 1))) {
+    await releaseReservations(tx, id);
+    superseded.push({ orderId: id, checkoutId: await checkoutIdOf(tx, id) });
+  }
+  return superseded;
 }
 
 /**
