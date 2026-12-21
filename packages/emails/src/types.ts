@@ -1,6 +1,6 @@
 // Dados simples que cada modelo recebe: nada de Prisma. Quem chama (o trabalhador das
 // notificações) monta esses objetos a partir do pedido e passa os valores em centavos.
-import type { DateInput } from './format';
+import type { DateInput } from './format.js';
 
 export interface Email {
   subject: string;

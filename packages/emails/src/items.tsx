@@ -1,9 +1,9 @@
 import { Section, Text } from '@react-email/components';
 import type { CSSProperties } from 'react';
 
-import { formatMoney } from './format';
-import { colors, styles } from './layout';
-import type { OrderItemData, StoreOrderData } from './types';
+import { formatMoney } from './format.js';
+import { colors, styles } from './layout.js';
+import type { OrderItemData, StoreOrderData } from './types.js';
 
 const cell = {
   fontSize: '14px',

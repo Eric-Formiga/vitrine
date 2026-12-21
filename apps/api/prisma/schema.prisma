@@ -309,6 +309,17 @@ model AsaasEvent {
   @@map("asaas_events")
 }
 
+// Cada e-mail enviado, uma vez só (feature confirmacao, AC-179). A chave é
+// `notification:{evento}:{modelo}:{destinatário}` e é gravada antes do envio; `sent_at` só depois.
+model Notification {
+  key       String    @id
+  template  String
+  createdAt DateTime  @default(now()) @map("created_at")
+  sentAt    DateTime? @map("sent_at")
+
+  @@map("notifications")
+}
+
 // Carrinho (feature carrinho): um por conta (user_id) ou um por visitante (token_hash, o SHA-256
 // do token, que nunca é guardado, ASM-045). O CHECK da migração garante que é um ou outro.
 model Cart {

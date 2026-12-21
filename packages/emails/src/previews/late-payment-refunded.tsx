@@ -1,5 +1,5 @@
-import { LatePaymentRefunded } from '../late-payment-refunded';
-import { sampleRefunded } from '../samples';
+import { LatePaymentRefunded } from '../late-payment-refunded.js';
+import { sampleRefunded } from '../samples.js';
 
 export default function Preview() {
   return <LatePaymentRefunded {...sampleRefunded} />;

@@ -1,9 +1,9 @@
-export { formatDate, formatDateTime, formatMoney } from './format';
-export type { DateInput } from './format';
-export { latePaymentRefundedEmail } from './late-payment-refunded';
-export { orderExpiredEmail } from './order-expired';
-export { orderPaidBuyerEmail } from './order-paid-buyer';
-export { orderPaidSellerEmail } from './order-paid-seller';
+export { formatDate, formatDateTime, formatMoney } from './format.js';
+export type { DateInput } from './format.js';
+export { latePaymentRefundedEmail } from './late-payment-refunded.js';
+export { orderExpiredEmail } from './order-expired.js';
+export { orderPaidBuyerEmail } from './order-paid-buyer.js';
+export { orderPaidSellerEmail } from './order-paid-seller.js';
 export type {
   Email,
   LatePaymentRefundedData,
@@ -12,4 +12,4 @@ export type {
   OrderPaidBuyerData,
   OrderPaidSellerData,
   StoreOrderData,
-} from './types';
+} from './types.js';

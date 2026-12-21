@@ -48,6 +48,7 @@ describe('US-007 — A API não sobe com configuração errada', () => {
       CLERK_AUTHORIZED_PARTIES: ['http://localhost:3000'],
       ASAAS_API_URL: 'https://api-sandbox.asaas.com/v3',
       SUPABASE_STORAGE_BUCKET: 'product-images',
+      EMAIL_FROM: 'Vitrine <onboarding@resend.dev>',
       RATE_LIMIT_PER_MINUTE: 100,
       TRUST_PROXY_HOPS: 0,
       SELLER_DOCUMENT_KEY: VALID.SELLER_DOCUMENT_KEY,

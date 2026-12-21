@@ -1,7 +1,7 @@
-import { formatMoney } from './format';
-import { Layout, Paragraph } from './layout';
-import { renderEmail } from './render-email';
-import type { Email, OrderExpiredData } from './types';
+import { formatMoney } from './format.js';
+import { Layout, Paragraph } from './layout.js';
+import { renderEmail } from './render-email.js';
+import type { Email, OrderExpiredData } from './types.js';
 
 export function OrderExpired({ buyerName, orderCode, cartUrl, totalCents }: OrderExpiredData) {
   return (

@@ -1,11 +1,11 @@
 {
   "feature": "vitrine",
-  "timestamp": "2026-12-21T00:35:06.294Z",
-  "gitRev": "f7e925d",
+  "timestamp": "2026-12-21T00:49:37.911Z",
+  "gitRev": "fa52669",
   "command": "node scripts/spec-tests.mjs",
   "reporter": "vitest-json",
   "exitCode": 0,
-  "testsParsed": 477,
+  "testsParsed": 482,
   "results": {
     "AC-087": {
       "status": "pass",

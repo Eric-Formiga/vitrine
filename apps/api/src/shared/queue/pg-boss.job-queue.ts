@@ -10,7 +10,7 @@ import { PgBoss } from 'pg-boss';
 
 import { ENV } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
-import type { JobQueue } from './job-queue.port.js';
+import type { JobQueue, WorkOptions } from './job-queue.port.js';
 
 const RETRY_START_MS = 5_000;
 const SHUTDOWN_TIMEOUT_MS = 30_000;
@@ -22,6 +22,7 @@ export class PgBossJobQueue implements JobQueue, OnApplicationBootstrap, BeforeA
   private readonly boss: PgBoss;
   private readonly handlers = new Map<string, (data: unknown) => Promise<void>>();
   private readonly schedules = new Map<string, string>();
+  private readonly options = new Map<string, WorkOptions>();
   private readonly createdQueues = new Set<string>();
   private started = false;
   private retryTimer?: NodeJS.Timeout;
@@ -34,8 +35,9 @@ export class PgBossJobQueue implements JobQueue, OnApplicationBootstrap, BeforeA
     this.boss.on('error', (error) => this.logger.error(error.message));
   }
 
-  work<T = unknown>(queue: string, handler: (data: T) => Promise<void>): void {
+  work<T = unknown>(queue: string, handler: (data: T) => Promise<void>, options?: WorkOptions): void {
     this.handlers.set(queue, handler as (data: unknown) => Promise<void>);
+    if (options) this.options.set(queue, options);
   }
 
   schedule(queue: string, cron: string): void {
@@ -91,7 +93,11 @@ export class PgBossJobQueue implements JobQueue, OnApplicationBootstrap, BeforeA
 
   private async ensureQueue(queue: string): Promise<void> {
     if (this.createdQueues.has(queue)) return;
-    await this.boss.createQueue(queue);
+    const options = this.options.get(queue);
+    const retry = options && { retryLimit: options.retryLimit, retryDelay: options.retryDelaySeconds, retryBackoff: options.retryBackoff };
+    await this.boss.createQueue(queue, retry);
+    // createQueue não mexe numa fila que já existe: as opções novas valem pelo updateQueue.
+    if (retry) await this.boss.updateQueue(queue, retry);
     this.createdQueues.add(queue);
   }
 

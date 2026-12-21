@@ -1,7 +1,7 @@
 import { render } from '@react-email/components';
 import type { ReactElement } from 'react';
 
-import type { Email } from './types';
+import type { Email } from './types.js';
 
 /** Gera o HTML e a versão em texto do mesmo modelo: todo e-mail sai com as duas. */
 export async function renderEmail(subject: string, element: ReactElement): Promise<Email> {
