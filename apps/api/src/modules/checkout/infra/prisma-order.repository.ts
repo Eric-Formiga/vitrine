@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { Injectable } from '@nestjs/common';
 
 import { type Prisma } from '../../../generated/prisma/client.js';
@@ -11,6 +13,7 @@ import type {
   IdempotencyStore,
   NewPayment,
   OrderRepository,
+  OrderStatusSnapshot,
   PlacedOrder,
   StartedOrder,
   StoredCheckout,
@@ -20,6 +23,7 @@ import type { DomainError } from '../../../shared/errors/domain-error.js';
 import {
   explainFailedReservation,
   formatOrderNumber,
+  REUSE_MIN_REMAINING_MS,
   type DraftItem,
   type OrderDraft,
   type ShippingAddressSnapshot,
@@ -107,7 +111,7 @@ export class PrismaOrderRepository implements OrderRepository {
         userId,
         fingerprint,
         status: 'PENDING_PAYMENT',
-        reservationExpiresAt: { gt: new Date() },
+        reservationExpiresAt: { gt: new Date(Date.now() + REUSE_MIN_REMAINING_MS) },
         // Sem a página de pagamento ainda (outra requisição no meio da criação): não há o que devolver.
         payment: { isNot: null },
       },
@@ -117,6 +121,47 @@ export class PrismaOrderRepository implements OrderRepository {
     if (!order?.payment) return null;
     return { orderId: order.id, number: order.number, checkoutUrl: order.payment.checkoutUrl, expiresAt: order.reservationExpiresAt };
   }
+
+  failPayment(orderId: string): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      // O UPDATE condicional decide quem muda o pedido: se ele já foi pago ou expirado, nada é desfeito.
+      const changed = await tx.$executeRaw`
+        UPDATE orders SET status = 'PAYMENT_FAILED', updated_at = now() WHERE id = ${orderId}::uuid AND status = 'PENDING_PAYMENT'`;
+      if (changed === 0) return false;
+      await releaseReservations(tx, orderId);
+      return true;
+    });
+  }
+
+  async statusOf(userId: string, orderId: string): Promise<OrderStatusSnapshot | null> {
+    const order = await this.prisma.order.findFirst({
+      where: { id: orderId, userId },
+      select: { id: true, number: true, status: true, reservationExpiresAt: true, payment: { select: { checkoutUrl: true } } },
+    });
+    if (!order) return null;
+    return {
+      orderId: order.id,
+      number: order.number,
+      status: order.status,
+      reservationExpiresAt: order.reservationExpiresAt,
+      checkoutUrl: order.payment?.checkoutUrl ?? null,
+    };
+  }
+}
+
+/**
+ * Solta as reservas ativas do pedido: `reserved -= q` em cada variante, na mesma ordem de id da reserva
+ * (sem deadlock com um checkout em andamento), e as reservas viram RELEASED. Só as ACTIVE: repetir não
+ * solta duas vezes.
+ */
+async function releaseReservations(tx: Tx, orderId: string): Promise<void> {
+  const held = await tx.$queryRaw<{ variantId: string; quantity: number }[]>`
+    SELECT variant_id AS "variantId", quantity FROM stock_reservations
+    WHERE order_id = ${orderId}::uuid AND status = 'ACTIVE' ORDER BY variant_id FOR UPDATE`;
+  for (const { variantId, quantity } of held) {
+    await tx.$executeRaw`UPDATE product_variants SET reserved = reserved - ${quantity}, updated_at = now() WHERE id = ${variantId}::uuid`;
+  }
+  await tx.$executeRaw`UPDATE stock_reservations SET status = 'RELEASED' WHERE order_id = ${orderId}::uuid AND status = 'ACTIVE'`;
 }
 
 interface KeyRow {
@@ -134,22 +179,24 @@ export class PrismaIdempotencyStore implements IdempotencyStore {
   async claim(userId: string, key: string, requestHash: string): Promise<IdempotencyClaim> {
     // A chave vencida da pessoa vale como nova (e a tabela não acumula o que já passou).
     await this.prisma.$executeRaw`DELETE FROM idempotency_keys WHERE user_id = ${userId}::uuid AND expires_at <= now()`;
+    const claimId = randomUUID();
     const inserted = await this.prisma.$executeRaw`
-      INSERT INTO idempotency_keys (user_id, key, request_hash, expires_at)
-      VALUES (${userId}::uuid, ${key}, ${requestHash}, now() + (${IDEMPOTENCY_TTL_MS}::int * interval '1 millisecond'))
+      INSERT INTO idempotency_keys (user_id, key, request_hash, claim_id, expires_at)
+      VALUES (${userId}::uuid, ${key}, ${requestHash}, ${claimId}::uuid, now() + (${IDEMPOTENCY_TTL_MS}::int * interval '1 millisecond'))
       ON CONFLICT (user_id, key) DO NOTHING`;
-    if (inserted === 1) return { kind: 'claimed' };
+    if (inserted === 1) return { kind: 'claimed', claimId };
     return this.decide(userId, key, requestHash);
   }
 
-  async complete(userId: string, key: string, response: StoredCheckout): Promise<void> {
+  async complete(userId: string, key: string, claimId: string, response: StoredCheckout): Promise<void> {
     await this.prisma.$executeRaw`
       UPDATE idempotency_keys SET response = ${JSON.stringify(response)}::jsonb, status_code = 201
-      WHERE user_id = ${userId}::uuid AND key = ${key} AND response IS NULL`;
+      WHERE user_id = ${userId}::uuid AND key = ${key} AND claim_id = ${claimId}::uuid AND response IS NULL`;
   }
 
-  async release(userId: string, key: string): Promise<void> {
-    await this.prisma.$executeRaw`DELETE FROM idempotency_keys WHERE user_id = ${userId}::uuid AND key = ${key} AND response IS NULL`;
+  async release(userId: string, key: string, claimId: string): Promise<void> {
+    await this.prisma.$executeRaw`
+      DELETE FROM idempotency_keys WHERE user_id = ${userId}::uuid AND key = ${key} AND claim_id = ${claimId}::uuid AND response IS NULL`;
   }
 
   /** A chave já existe: outro corpo, resposta guardada, andamento abandonado (retoma) ou andamento de verdade. */
@@ -162,16 +209,22 @@ export class PrismaIdempotencyStore implements IdempotencyStore {
     if (!row) return { kind: 'busy' };
     if (row.requestHash !== requestHash) return { kind: 'conflict' };
     if (row.response) return { kind: 'replay', response: row.response };
-    return row.stale && (await this.takeOver(userId, key)) ? { kind: 'claimed' } : { kind: 'busy' };
+    if (!row.stale) return { kind: 'busy' };
+    const claimId = await this.takeOver(userId, key);
+    return claimId ? { kind: 'claimed', claimId } : { kind: 'busy' };
   }
 
-  /** Só uma das requisições que acham o andamento abandonado o retoma: o UPDATE condicional decide. */
-  private async takeOver(userId: string, key: string): Promise<boolean> {
+  /**
+   * Só uma das requisições que acham o andamento abandonado o retoma: o UPDATE condicional decide. O
+   * dono novo ganha outro `claim_id`; a requisição antiga, se ainda estiver viva, não guarda mais nada nela.
+   */
+  private async takeOver(userId: string, key: string): Promise<string | null> {
+    const claimId = randomUUID();
     const taken = await this.prisma.$executeRaw`
-      UPDATE idempotency_keys SET created_at = now()
+      UPDATE idempotency_keys SET created_at = now(), claim_id = ${claimId}::uuid
       WHERE user_id = ${userId}::uuid AND key = ${key} AND response IS NULL
         AND created_at < now() - (${IDEMPOTENCY_STALE_MS}::int * interval '1 millisecond')`;
-    return taken === 1;
+    return taken === 1 ? claimId : null;
   }
 }
 

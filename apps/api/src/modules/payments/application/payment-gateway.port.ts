@@ -136,6 +136,13 @@ export interface PaymentGateway {
   getPayment(paymentId: string): Promise<Payment>;
   /** Página de pagamento hospedada (Pix e cartão): o cartão nunca passa pela Vitrine. */
   createCheckout(input: CreateCheckoutInput): Promise<HostedCheckout>;
+  /**
+   * Encerra o Checkout (a pessoa não pode mais pagar nele). Idempotente: um Checkout que já não existe
+   * no provedor conta como cancelado. Outra recusa do provedor lança PaymentProviderError, para a fila tentar de novo.
+   *
+   * Não há "achar o Checkout pela referência": o Asaas só cria e cancela Checkouts, não os lista nem os consulta (ASM-054).
+   */
+  cancelCheckout(checkoutId: string): Promise<void>;
   /** Saldo disponível da conta da plataforma, em centavos. */
   getAvailableBalanceCents(): Promise<number>;
   /**

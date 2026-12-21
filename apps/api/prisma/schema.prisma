@@ -564,6 +564,9 @@ model IdempotencyKey {
   userId      String   @map("user_id") @db.Uuid
   key         String
   requestHash String   @map("request_hash")
+  /// Quem está fazendo o trabalho agora: a retomada de uma chave abandonada troca o dono, e só o dono
+  /// atual guarda a resposta ou solta a chave. Nulo nas chaves de antes da T-046.
+  claimId     String?  @map("claim_id") @db.Uuid
   response    Json?
   statusCode  Int?     @map("status_code")
   expiresAt   DateTime @map("expires_at")

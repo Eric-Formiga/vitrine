@@ -605,6 +605,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/checkout/{orderId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Situação do pedido
+         * @description Para a página de confirmação perguntar a cada 2 segundos. Traz a situação (PENDING_PAYMENT, PAID, PAYMENT_FAILED ou EXPIRED), o número, quando a reserva vence e a página de pagamento enquanto ela vale. Pedido de outra pessoa, ou que não existe: 404 ORDER_NOT_FOUND. Sem cache.
+         */
+        get: operations["CheckoutController_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/search/suggestions": {
         parameters: {
             query?: never;
@@ -1554,6 +1574,27 @@ export interface components {
              * @description Quando a reserva do estoque vence (15 minutos).
              */
             expiresAt: string;
+        };
+        OrderStatus: {
+            /** Format: uuid */
+            orderId: string;
+            /** @description O número legível do pedido, ex.: VT-000123. */
+            number: string;
+            /**
+             * @description PENDING_PAYMENT aguardando; PAID pago; PAYMENT_FAILED o pagamento não saiu; EXPIRED a reserva venceu sem pagamento. COMPLETED e CANCELED vêm depois de pago.
+             * @enum {string}
+             */
+            status: "PENDING_PAYMENT" | "PAID" | "PAYMENT_FAILED" | "EXPIRED" | "COMPLETED" | "CANCELED";
+            /**
+             * Format: date-time
+             * @description Quando a reserva do estoque vence.
+             */
+            expiresAt: string;
+            /**
+             * Format: uri
+             * @description A página de pagamento, só enquanto ela vale (aguardando o pagamento e dentro da reserva); senão, nulo.
+             */
+            checkoutUrl: string | null;
         };
         Me: {
             /** Format: uuid */
@@ -3657,6 +3698,55 @@ export interface operations {
             };
             /** @description A regra de negócio não permite */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Erro */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CheckoutController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sucesso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderStatus"];
+                };
+            };
+            /** @description É preciso entrar (token ausente, inválido ou vencido) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Não encontrado (inclusive para quem não tem o papel exigido) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

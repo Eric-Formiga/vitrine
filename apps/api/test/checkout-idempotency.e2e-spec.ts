@@ -194,7 +194,7 @@ describe('US-051 — Clicar duas vezes nunca cobra duas vezes', () => {
     await t.prisma.cartItem.deleteMany();
     await fillCart(t.prisma, dani.id, [{ variantId: v.m!, quantity: 1 }]);
     const falha = await comDani('falhou');
-    expect(falha.status).toBe(500);
+    expect([falha.status, falha.body.code]).toEqual([502, 'PAYMENT_PROVIDER_UNAVAILABLE']);
     expect((await keyRows()).map((r) => r.key)).toEqual(['de-novo']);
   });
 

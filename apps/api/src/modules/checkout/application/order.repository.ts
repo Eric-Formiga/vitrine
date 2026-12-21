@@ -1,6 +1,6 @@
 import type { CartLine } from '../../cart/domain/cart-review.js';
 import type { StoreShipping } from '../../cart/domain/shipping-quote.js';
-import type { OrderDraft, ShippingAddressSnapshot } from '../domain/order.js';
+import type { OrderDraft, OrderStatusName, ShippingAddressSnapshot } from '../domain/order.js';
 
 /** O que o checkout lê para decidir: o carrinho, o endereço, o frete e a comissão de cada loja. */
 export interface CheckoutReader {
@@ -54,6 +54,23 @@ export interface OrderRepository {
    * pagamento, com a mesma impressão (itens, preços e endereço). O mais novo, se houver mais de um.
    */
   findPending(userId: string, fingerprint: string): Promise<StartedOrder | null>;
+  /**
+   * AC-164: o Checkout não saiu. Numa transação só: o pedido aguardando pagamento vira PAYMENT_FAILED e as
+   * reservas ativas dele são soltas (`reserved -= q`, na mesma ordem de id da reserva). Quem já mudou o pedido
+   * (pago, expirado) não é desfeito: devolve falso e não mexe em nada.
+   */
+  failPayment(orderId: string): Promise<boolean>;
+  /** AC-166: a situação do pedido da pessoa; nulo se não existe ou é de outra. */
+  statusOf(userId: string, orderId: string): Promise<OrderStatusSnapshot | null>;
+}
+
+export interface OrderStatusSnapshot {
+  orderId: string;
+  number: string;
+  status: OrderStatusName;
+  reservationExpiresAt: Date;
+  /** A página de pagamento gravada, se o pedido chegou a ter uma. */
+  checkoutUrl: string | null;
 }
 
 export const ORDER_REPOSITORY = Symbol('ORDER_REPOSITORY');
@@ -70,8 +87,8 @@ export interface StoredCheckout {
 }
 
 export type IdempotencyClaim =
-  /** A chave é nossa: faça o trabalho e termine com `complete` (sucesso) ou `release` (recusa). */
-  | { kind: 'claimed' }
+  /** A chave é nossa: faça o trabalho e termine com `complete` (sucesso) ou `release` (recusa), com este `claimId`. */
+  | { kind: 'claimed'; claimId: string }
   /** Já houve um pedido bem-sucedido com esta chave e este corpo: devolva a mesma resposta. */
   | { kind: 'replay'; response: StoredCheckout }
   /** A chave foi usada com outro corpo. */
@@ -87,10 +104,13 @@ export interface IdempotencyStore {
    * nova; em andamento há mais tempo do que o razoável (o servidor caiu) é retomada.
    */
   claim(userId: string, key: string, requestHash: string): Promise<IdempotencyClaim>;
-  /** Guarda a resposta de sucesso (201) e encerra o andamento. */
-  complete(userId: string, key: string, response: StoredCheckout): Promise<void>;
-  /** Recusa ou erro: a chave não guarda nada e pode ser usada de novo. */
-  release(userId: string, key: string): Promise<void>;
+  /**
+   * Guarda a resposta de sucesso (201) e encerra o andamento. Só vale para quem ainda é o dono da chave
+   * (`claimId`): se ela foi retomada por outra requisição, não faz nada.
+   */
+  complete(userId: string, key: string, claimId: string, response: StoredCheckout): Promise<void>;
+  /** Recusa ou erro: a chave não guarda nada e pode ser usada de novo. Só o dono atual (`claimId`) a solta. */
+  release(userId: string, key: string, claimId: string): Promise<void>;
 }
 
 export const IDEMPOTENCY_STORE = Symbol('IDEMPOTENCY_STORE');
