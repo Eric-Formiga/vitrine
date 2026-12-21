@@ -9,7 +9,7 @@ import {
   type OrderRepository,
 } from '../src/modules/checkout/application/order.repository.js';
 import { StartCheckoutUseCase } from '../src/modules/checkout/application/start-checkout.use-case.js';
-import { InsufficientStockError, ItemUnavailableError } from '../src/modules/checkout/domain/checkout-errors.js';
+import { InsufficientStockError, ItemUnavailableError, PriceChangedError } from '../src/modules/checkout/domain/checkout-errors.js';
 import type { OrderDraft } from '../src/modules/checkout/domain/order.js';
 import { createPerson, startTestApp, type TestApp, type TestPerson } from './support/admin-test-kit.js';
 import { cartApi, variantIds } from './support/cart-test-kit.js';
@@ -354,11 +354,11 @@ describe('US-051 — O comprador transforma o carrinho num pedido', () => {
   });
 
   /** Um pedido já montado, para gravar direto no repositório (sem passar pelas conferências do caso de uso). */
-  function draftOf(...compras: [sellerId: string, variantId: string, quantity: number][]): OrderDraft {
-    const sellerOrders = compras.map(([sellerId, variantId, quantity]) => {
-      const itemsSubtotalCents = 1000 * quantity;
+  function draftOf(...compras: [sellerId: string, variantId: string, quantity: number, unitPriceCents: number][]): OrderDraft {
+    const sellerOrders = compras.map(([sellerId, variantId, quantity, unitPriceCents]) => {
+      const itemsSubtotalCents = unitPriceCents * quantity;
       const commissionCents = Math.floor((itemsSubtotalCents * 1200 + 5000) / 10000);
-      const item = { variantId, productTitle: 'Peça', variantLabel: 'M / Preto', imageUrl: null, unitPriceCents: 1000, quantity, totalCents: itemsSubtotalCents };
+      const item = { variantId, productTitle: 'Peça', variantLabel: 'M / Preto', imageUrl: null, unitPriceCents, quantity, totalCents: itemsSubtotalCents };
       return { sellerId, storeName: 'Loja', items: [item], itemsSubtotalCents, shippingCents: 0, commissionBps: 1200, commissionCents, payoutAmountCents: itemsSubtotalCents - commissionCents };
     });
     const total = sellerOrders.reduce((sum, so) => sum + so.itemsSubtotalCents, 0);
@@ -380,7 +380,7 @@ describe('US-051 — O comprador transforma o carrinho num pedido', () => {
   it('AC-161: se uma reserva falha, todas se desfazem @spec:AC-161 @spec:AC-160', async () => {
     const orders = t.app.get<OrderRepository>(ORDER_REPOSITORY);
 
-    const falha = await orders.place(draftOf([ana.sellerId, v.p!, 2], [bruno.sellerId, v.saia!, 11])).catch((error: unknown) => error);
+    const falha = await orders.place(draftOf([ana.sellerId, v.p!, 2, 10000], [bruno.sellerId, v.saia!, 11, 5000])).catch((error: unknown) => error);
 
     expect(falha).toBeInstanceOf(InsufficientStockError);
     expect((falha as InsufficientStockError).extensions).toEqual({
@@ -401,8 +401,92 @@ describe('US-051 — O comprador transforma o carrinho num pedido', () => {
     const orders = t.app.get<OrderRepository>(ORDER_REPOSITORY);
     await t.prisma.productVariant.update({ where: { id: v.saia! }, data: { archivedAt: new Date() } });
 
-    await expect(orders.place(draftOf([ana.sellerId, v.p!, 1], [bruno.sellerId, v.saia!, 1]))).rejects.toBeInstanceOf(ItemUnavailableError);
+    await expect(orders.place(draftOf([ana.sellerId, v.p!, 1, 10000], [bruno.sellerId, v.saia!, 1, 5000]))).rejects.toBeInstanceOf(ItemUnavailableError);
 
+    await expectNothingHappened();
+  });
+
+  /**
+   * O caso de uso com um leitor que, logo depois de ler o carrinho (a conferência já passou), muda o
+   * banco: é a janela entre a leitura e a reserva, onde só a transação enxerga o que mudou.
+   */
+  function startComMudancaNaJanela(mudar: () => Promise<unknown>): StartCheckoutUseCase {
+    const real = t.app.get<CheckoutReader>(CHECKOUT_READER);
+    const leitor: CheckoutReader = {
+      cartLines: async (userId) => {
+        const linhas = await real.cartLines(userId);
+        await mudar();
+        return linhas;
+      },
+      address: (userId, addressId) => real.address(userId, addressId),
+      sellerIdOf: (userId) => real.sellerIdOf(userId),
+      shippingOf: (ids) => real.shippingOf(ids),
+      commissionBpsOf: (ids) => real.commissionBpsOf(ids),
+    };
+    return new StartCheckoutUseCase(leitor, t.app.get<OrderRepository>(ORDER_REPOSITORY), gateway.asGateway(), storage, 'http://localhost:3000');
+  }
+
+  // Dado: a conferência passou e, antes de reservar, a loja muda o preço do vestido
+  // Quando: o pedido é gravado
+  // Então: 409 PRICE_CHANGED (o preço congelado e o de agora) e nada é reservado nem criado: quem vale é o banco, na transação
+  it('AC-160: preço que muda entre a leitura e a reserva é PRICE_CHANGED @spec:AC-160', async () => {
+    await fillCart(t.prisma, dani.id, [{ variantId: v.p!, quantity: 1 }, { variantId: v.saia!, quantity: 1 }]);
+    const caso = startComMudancaNaJanela(() => t.prisma.productVariant.update({ where: { id: v.saia! }, data: { priceCents: 5500 } }));
+
+    const falha = await caso.execute(dani.id, daniAddress).catch((error: unknown) => error);
+
+    expect(falha).toBeInstanceOf(PriceChangedError);
+    expect((falha as PriceChangedError).extensions).toEqual({
+      items: [{ variantId: v.saia, title: 'Saia Plissada', fromCents: 5000, toCents: 5500 }],
+    });
+    await expectNothingHappened();
+  });
+
+  // Dado: a conferência passou e, antes de reservar, o produto sai de venda (arquivado) ou a loja é suspensa
+  // Quando: o pedido é gravado
+  // Então: 409 ITEM_UNAVAILABLE, sem reservar nada (nem a parte da outra loja)
+  it('AC-160: item que sai de venda entre a leitura e a reserva é ITEM_UNAVAILABLE @spec:AC-160', async () => {
+    const casos: [string, () => Promise<unknown>, () => Promise<unknown>][] = [
+      [
+        'produto arquivado',
+        () => t.prisma.product.updateMany({ where: { slug: 'saia' }, data: { status: 'ARCHIVED' } }),
+        () => t.prisma.product.updateMany({ where: { slug: 'saia' }, data: { status: 'ACTIVE' } }),
+      ],
+      [
+        'produto suspenso',
+        () => t.prisma.product.updateMany({ where: { slug: 'saia' }, data: { status: 'SUSPENDED' } }),
+        () => t.prisma.product.updateMany({ where: { slug: 'saia' }, data: { status: 'ACTIVE' } }),
+      ],
+      [
+        'loja suspensa',
+        () => t.prisma.seller.update({ where: { id: bruno.sellerId }, data: { status: 'SUSPENDED' } }),
+        () => t.prisma.seller.update({ where: { id: bruno.sellerId }, data: { status: 'APPROVED' } }),
+      ],
+    ];
+    for (const [nome, quebrar, consertar] of casos) {
+      await t.prisma.cartItem.deleteMany();
+      await fillCart(t.prisma, dani.id, [{ variantId: v.p!, quantity: 1 }, { variantId: v.saia!, quantity: 1 }]);
+      const falha = await startComMudancaNaJanela(quebrar).execute(dani.id, daniAddress).catch((error: unknown) => error);
+      expect([nome, (falha as Error).name], nome).toEqual([nome, 'ItemUnavailableError']);
+      expect((falha as ItemUnavailableError).extensions).toEqual({ items: [{ variantId: v.saia, title: 'Saia Plissada' }] });
+      await expectNothingHappened();
+      await consertar();
+    }
+  });
+
+  // Dado: a conferência passou e, antes de reservar, o estoque acaba
+  // Quando: o pedido é gravado
+  // Então: 409 OUT_OF_STOCK (e não preço nem fora de venda), com o disponível
+  it('AC-161: estoque que acaba entre a leitura e a reserva é OUT_OF_STOCK @spec:AC-161', async () => {
+    await fillCart(t.prisma, dani.id, [{ variantId: v.saia!, quantity: 2 }]);
+    const caso = startComMudancaNaJanela(() => t.prisma.productVariant.update({ where: { id: v.saia! }, data: { stock: 1 } }));
+
+    const falha = await caso.execute(dani.id, daniAddress).catch((error: unknown) => error);
+
+    expect(falha).toBeInstanceOf(InsufficientStockError);
+    expect((falha as InsufficientStockError).extensions).toEqual({
+      items: [{ variantId: v.saia, title: 'Saia Plissada', requested: 2, available: 1 }],
+    });
     await expectNothingHappened();
   });
 

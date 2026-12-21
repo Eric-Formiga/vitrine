@@ -6,8 +6,15 @@ import { ACTIVE_VARIANT, VISIBLE_PRODUCT } from '../../../shared/storefront/for-
 import type { CartLine } from '../../cart/domain/cart-review.js';
 import type { StoreShipping } from '../../cart/domain/shipping-quote.js';
 import type { CheckoutReader, NewPayment, OrderRepository, PlacedOrder } from '../application/order.repository.js';
-import { InsufficientStockError, ItemUnavailableError } from '../domain/checkout-errors.js';
-import { formatOrderNumber, type DraftItem, type OrderDraft, type ShippingAddressSnapshot } from '../domain/order.js';
+import type { DomainError } from '../../../shared/errors/domain-error.js';
+import {
+  explainFailedReservation,
+  formatOrderNumber,
+  type DraftItem,
+  type OrderDraft,
+  type ShippingAddressSnapshot,
+  type VariantNow,
+} from '../domain/order.js';
 
 type Tx = Prisma.TransactionClient;
 
@@ -93,27 +100,33 @@ function itemsOf(draft: OrderDraft): DraftItem[] {
 /**
  * RN-6, RNF-4: `UPDATE ... WHERE stock - reserved >= q` no banco, nunca ler, somar e gravar. Duas
  * compras ao mesmo tempo se serializam na linha da variante: a segunda reavalia a condição depois
- * da primeira e, se não couber, não atualiza nada. Em ordem de id, para duas compras com as mesmas
- * variantes não se travarem uma à outra.
+ * da primeira e, se não couber, não atualiza nada. O mesmo UPDATE confere o preço que o pedido
+ * congelou e se o item ainda está à venda (produto ativo, loja aprovada, variante na grade): o que
+ * mudou entre a leitura do carrinho e a reserva também não reserva. Em ordem de id, para duas
+ * compras com as mesmas variantes não se travarem uma à outra.
  */
 async function reserveStock(tx: Tx, draft: OrderDraft): Promise<void> {
   const items = itemsOf(draft).toSorted((a, b) => (a.variantId < b.variantId ? -1 : 1));
   for (const item of items) {
     const updated = await tx.$executeRaw`
-      UPDATE product_variants SET reserved = reserved + ${item.quantity}, updated_at = now()
-      WHERE id = ${item.variantId}::uuid AND archived_at IS NULL AND stock - reserved >= ${item.quantity}`;
+      UPDATE product_variants v SET reserved = v.reserved + ${item.quantity}, updated_at = now()
+      FROM products p, sellers s
+      WHERE v.id = ${item.variantId}::uuid AND p.id = v.product_id AND s.id = p.seller_id
+        AND ${ACTIVE_VARIANT} AND ${VISIBLE_PRODUCT}
+        AND v.price_cents = ${item.unitPriceCents} AND v.stock - v.reserved >= ${item.quantity}`;
     if (updated === 0) throw await whyNotReserved(tx, item);
   }
 }
 
-/** A reserva não coube: a variante saiu da grade ou faltou estoque (com o que sobrou, para a tela mostrar). */
-async function whyNotReserved(tx: Tx, item: DraftItem): Promise<InsufficientStockError | ItemUnavailableError> {
-  const [row] = await tx.$queryRaw<{ free: number; archived: boolean }[]>`
-    SELECT (stock - reserved)::int AS free, archived_at IS NOT NULL AS archived FROM product_variants WHERE id = ${item.variantId}::uuid`;
-  if (!row || row.archived) return new ItemUnavailableError([{ variantId: item.variantId, title: item.productTitle }]);
-  return new InsufficientStockError([
-    { variantId: item.variantId, title: item.productTitle, requested: item.quantity, available: Math.max(row.free, 0) },
-  ]);
+/** A reserva não coube: lê como a variante está agora e explica (fora de venda, preço mudado ou sem estoque). */
+async function whyNotReserved(tx: Tx, item: DraftItem): Promise<DomainError> {
+  const [row] = await tx.$queryRaw<VariantNow[]>`
+    SELECT v.price_cents AS "priceCents", (v.stock - v.reserved)::int AS free, (${ACTIVE_VARIANT} AND ${VISIBLE_PRODUCT}) AS sellable
+    FROM product_variants v
+    JOIN products p ON p.id = v.product_id
+    JOIN sellers s ON s.id = p.seller_id
+    WHERE v.id = ${item.variantId}::uuid`;
+  return explainFailedReservation(item, row ?? null);
 }
 
 function orderData(draft: OrderDraft, number: string): Prisma.OrderUncheckedCreateInput {

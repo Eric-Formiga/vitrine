@@ -1,5 +1,6 @@
 // Pedido do checkout (feature checkout, spec 04 H4): regras puras, sem Nest nem banco (ADR-0002).
 // Dinheiro é centavo inteiro; o frete nunca paga comissão (ASM-052).
+import type { DomainError } from '../../../shared/errors/domain-error.js';
 import type { Address } from '../../addresses/domain/address.js';
 import { OwnProductError } from '../../cart/domain/cart-errors.js';
 import type { CartLine, CartReview } from '../../cart/domain/cart-review.js';
@@ -65,6 +66,29 @@ export function assertCheckoutable(lines: readonly CartLine[], ownSellerId: stri
   if (unavailable.length > 0) {
     throw new ItemUnavailableError(unavailable.map((line) => ({ variantId: line.variantId, title: line.title })));
   }
+}
+
+/** Como a variante está agora, lida na hora em que a reserva não coube. */
+export interface VariantNow {
+  priceCents: number;
+  /** Estoque menos o reservado. */
+  free: number;
+  /** Produto ativo, loja aprovada e variante na grade. */
+  sellable: boolean;
+}
+
+/**
+ * A reserva de um item não coube: por quê? Fora de venda (ou sumiu), preço diferente do que o pedido
+ * congelou, ou falta de estoque, nesta ordem, a mesma das conferências antes de reservar.
+ */
+export function explainFailedReservation(item: DraftItem, now: VariantNow | null): DomainError {
+  if (!now?.sellable) return new ItemUnavailableError([{ variantId: item.variantId, title: item.productTitle }]);
+  if (now.priceCents !== item.unitPriceCents) {
+    return new PriceChangedError([{ variantId: item.variantId, title: item.productTitle, fromCents: item.unitPriceCents, toCents: now.priceCents }]);
+  }
+  return new InsufficientStockError([
+    { variantId: item.variantId, title: item.productTitle, requested: item.quantity, available: Math.max(now.free, 0) },
+  ]);
 }
 
 /** Toda loja do pedido precisa ter frete para o CEP (Q-026): senão a compra recusa e nomeia as lojas. */

@@ -15,6 +15,7 @@ import {
   assertShippingAvailable,
   buildOrderDraft,
   commissionCents,
+  explainFailedReservation,
   formatOrderNumber,
   RESERVATION_MINUTES,
 } from './order.js';
@@ -189,5 +190,29 @@ describe('o pedido a gravar', () => {
   it('AC-159: a reserva vence em 15 minutos @spec:AC-159', () => {
     expect(RESERVATION_MINUTES).toBe(15);
     expect(draftOf().expiresAt).toEqual(new Date('2026-12-20T12:15:00.000Z'));
+  });
+});
+
+describe('reserva que não coube', () => {
+  const item = { variantId: 'v1', productTitle: 'Saia', variantLabel: 'M / Preto', imageUrl: null, unitPriceCents: 5000, quantity: 2, totalCents: 10_000 };
+
+  it('AC-160: fora de venda (ou sumiu) vem antes do preço e do estoque @spec:AC-160', () => {
+    expect(explainFailedReservation(item, null)).toBeInstanceOf(ItemUnavailableError);
+    expect(explainFailedReservation(item, { priceCents: 9000, free: 0, sellable: false })).toBeInstanceOf(ItemUnavailableError);
+  });
+
+  it('AC-160: preço diferente do congelado, com o de antes e o de agora @spec:AC-160', () => {
+    const error = explainFailedReservation(item, { priceCents: 5500, free: 0, sellable: true });
+    expect(error).toBeInstanceOf(PriceChangedError);
+    expect(error.extensions).toEqual({ items: [{ variantId: 'v1', title: 'Saia', fromCents: 5000, toCents: 5500 }] });
+  });
+
+  it('AC-161: com preço igual, é falta de estoque, com o que sobrou (nunca negativo) @spec:AC-161', () => {
+    const error = explainFailedReservation(item, { priceCents: 5000, free: 1, sellable: true });
+    expect(error).toBeInstanceOf(InsufficientStockError);
+    expect(error.extensions).toEqual({ items: [{ variantId: 'v1', title: 'Saia', requested: 2, available: 1 }] });
+    expect(explainFailedReservation(item, { priceCents: 5000, free: -3, sellable: true }).extensions).toEqual({
+      items: [{ variantId: 'v1', title: 'Saia', requested: 2, available: 0 }],
+    });
   });
 });

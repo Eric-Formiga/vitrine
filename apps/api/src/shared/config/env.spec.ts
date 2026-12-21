@@ -83,6 +83,16 @@ describe('US-007 — A API não sobe com configuração errada', () => {
     expect(() => loadEnv({ ...VALID, SITE_URL: 'ftp://site' })).toThrow(/SITE_URL \(inválida\)/);
   });
 
+  // Dado: a API em produção
+  // Quando: falta o SITE_URL (o Asaas não teria para onde devolver quem pagou)
+  // Então: ela não sobe e o erro nomeia a variável; fora de produção, segue sem ela
+  it('AC-159: em produção a API não sobe sem SITE_URL @spec:AC-159', () => {
+    expect(() => loadEnv({ ...VALID, NODE_ENV: 'production' })).toThrow(/SITE_URL \(ausente\)/);
+    expect(loadEnv({ ...VALID, NODE_ENV: 'production', SITE_URL: 'https://vitrine.example' }).SITE_URL).toBe('https://vitrine.example');
+    expect(loadEnv({ ...VALID, NODE_ENV: 'development' }).SITE_URL).toBeUndefined();
+    expect(loadEnv({ ...VALID, NODE_ENV: 'test' }).SITE_URL).toBeUndefined();
+  });
+
   it('aceita várias origens autorizadas separadas por vírgula', () => {
     const env = loadEnv({ ...VALID, CLERK_AUTHORIZED_PARTIES: 'http://localhost:3000, http://localhost:3001' });
     expect(env.CLERK_AUTHORIZED_PARTIES).toEqual(['http://localhost:3000', 'http://localhost:3001']);
