@@ -33,13 +33,18 @@
     - `SITE_URL` passou a ser obrigatória em produção (a API não sobe sem ela).
     - **Prova por mutação:** 34 defeitos injetados, 34 pegos (dois reforços de teste no caminho e um trecho de código morto removido).
 
-## T-045 — Idempotência e pedido pendente reaproveitado [pendente]
+## T-045 — Idempotência e pedido pendente reaproveitado [concluida]
 - Refs: AC-162, AC-163
 - Arquivos: apps/api/src/modules/checkout/checkout.module.ts, apps/api/src/modules/checkout/domain/idempotency.ts, apps/api/src/modules/checkout/domain/idempotency.spec.ts, apps/api/src/modules/checkout/application/order.repository.ts, apps/api/src/modules/checkout/application/start-checkout.use-case.ts, apps/api/src/modules/checkout/infra/prisma-order.repository.ts, apps/api/src/modules/checkout/http/checkout.controller.ts, apps/api/test/checkout-idempotency.e2e-spec.ts, docs/API.md
 - Notas:
   - **Depende da T-044.**
   - Chave por pessoa: `(user_id, key)`, com o SHA-256 do corpo e a resposta de sucesso (ASM-053), por 24 horas. A chave é reservada numa linha antes do trabalho (`INSERT ... ON CONFLICT DO NOTHING`); um segundo pedido com a mesma chave em andamento espera a resposta do primeiro ou recebe a guardada.
   - Pedido pendente igual: a "impressão" do carrinho (variantes e quantidades) e o endereço; dentro do prazo, devolve o mesmo pedido e o mesmo link.
+  - Feito assim (Backend, revisado):
+    - A chave é reservada por `INSERT ... ON CONFLICT DO NOTHING` antes do trabalho; a repetição em andamento espera até 15 s pela resposta guardada (ou 409); recusa ou falha soltam a chave; um trabalho parado há mais de 2 min pode ser retomado por um `UPDATE` condicional.
+    - A impressão (`orders.fingerprint`) leva variante, quantidade, **preço atual** e o endereço por conteúdo: quem viu o preço cair não reaproveita o pedido com o preço antigo. O reaproveitamento também responde 201.
+    - A migração foi renomeada para depois da `create_notifications`, que entrou antes na `main` (sugestão do Revisor).
+    - **Prova por mutação:** 21 defeitos injetados, 21 pegos (dois reforços de teste no caminho).
 
 ## T-046 — Falha do Asaas, situação do pedido e a porta completa [pendente]
 - Refs: AC-164, US-052, AC-166
@@ -48,6 +53,7 @@
   - **Depende da T-044.**
   - Falha ao criar o Checkout: na mesma requisição, libera as reservas e marca `PAYMENT_FAILED` (uma transação), e responde 502.
   - Sugestão do Revisor (T-044): se gravar o `payments` falhar depois de criar o Checkout, fica um Checkout sem registro; a repetição deve achá-lo pela referência.
+  - Sugestões do Revisor (T-045), nos mesmos arquivos: (1) a retomada da chave não tem dono: um `claim_id` na linha, conferido no `complete` e no `release`, evita que a primeira requisição, ainda viva, solte a chave retomada pela segunda; (2) não reaproveitar um pedido pendente a poucos segundos de vencer (folga de 2 min).
   - Porta: `findCheckoutByReference` (para não criar dois numa repetição) e `cancelCheckout` (para a expiração). O adaptador do Asaas ganha os dois; a gravação do sandbox espera a chave (ASM-054).
 
 ## T-047 — Expiração das reservas [pendente]
@@ -57,6 +63,7 @@
   - **Depende da T-046** (o cancelamento do Checkout na porta).
   - Fila `checkout.expire-orders`, a cada minuto: pedidos `PENDING_PAYMENT` ou `PAYMENT_FAILED` com a reserva vencida. Cada um numa transação: `UPDATE orders ... WHERE id = ? AND status IN (...)`; quem perder a corrida não faz nada (AC-168). Libera as reservas (`reserved -= q`, `RELEASED`).
   - Sugestão do Revisor (T-044): liberar as reservas travando as variantes na mesma ordem de id da reserva, para não haver deadlock com um checkout em andamento.
+  - Sugestão do Revisor (T-045): quando o carrinho muda, o pedido pendente antigo da mesma pessoa segura o estoque até vencer (com 1 unidade, ela recebe OUT_OF_STOCK pela própria reserva). Liberar o pendente anterior da mesma pessoa ao criar um pedido novo.
   - O cancelamento no Asaas vai num job próprio (`checkout.cancel-checkout`), com as novas tentativas da fila: a falha do Asaas não segura a expiração.
 
 ## T-048 — Site: checkout e confirmação [pendente]
