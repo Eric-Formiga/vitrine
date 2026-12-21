@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import request from 'supertest';
 
 import type {
@@ -46,9 +48,11 @@ export interface CheckoutCaller {
 }
 
 export const checkoutApi = (t: TestApp) => ({
-  start: (caller: CheckoutCaller, body: unknown) => {
+  /** `key`: a Idempotency-Key; sem ela, uma nova a cada chamada; `null` não manda o cabeçalho. */
+  start: (caller: CheckoutCaller, body: unknown, key?: string | null) => {
     const req = request(t.app.getHttpServer()).post('/v1/checkout');
     if (caller.auth) req.set('authorization', caller.auth);
+    if (key !== null) req.set('idempotency-key', key ?? randomUUID());
     return req.send(body as object);
   },
 });

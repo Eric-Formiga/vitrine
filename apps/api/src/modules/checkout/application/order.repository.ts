@@ -23,6 +23,16 @@ export interface PlacedOrder {
   number: string;
 }
 
+/** O pedido já criado, como a resposta do checkout o mostra. */
+export interface StartedOrder {
+  orderId: string;
+  number: string;
+  /** A página de pagamento do Asaas (Pix e cartão). */
+  checkoutUrl: string;
+  /** Quando a reserva do estoque vence. */
+  expiresAt: Date;
+}
+
 export interface NewPayment {
   asaasCheckoutId: string;
   checkoutUrl: string;
@@ -39,9 +49,48 @@ export interface OrderRepository {
   place(draft: OrderDraft): Promise<PlacedOrder>;
   /** Liga o pedido ao Checkout do Asaas. */
   recordPayment(orderId: string, payment: NewPayment): Promise<void>;
+  /**
+   * AC-163: o pedido da pessoa ainda aguardando o pagamento, dentro da reserva e já com a página de
+   * pagamento, com a mesma impressão (itens, preços e endereço). O mais novo, se houver mais de um.
+   */
+  findPending(userId: string, fingerprint: string): Promise<StartedOrder | null>;
 }
 
 export const ORDER_REPOSITORY = Symbol('ORDER_REPOSITORY');
 
 /** Para onde o Asaas devolve a pessoa (o site); nulo se a API não sabe o endereço do site. */
 export const CHECKOUT_SITE_URL = Symbol('CHECKOUT_SITE_URL');
+
+/** A resposta de sucesso guardada na chave: o que a pessoa recebeu, em JSON (a data em ISO). */
+export interface StoredCheckout {
+  orderId: string;
+  number: string;
+  checkoutUrl: string;
+  expiresAt: string;
+}
+
+export type IdempotencyClaim =
+  /** A chave é nossa: faça o trabalho e termine com `complete` (sucesso) ou `release` (recusa). */
+  | { kind: 'claimed' }
+  /** Já houve um pedido bem-sucedido com esta chave e este corpo: devolva a mesma resposta. */
+  | { kind: 'replay'; response: StoredCheckout }
+  /** A chave foi usada com outro corpo. */
+  | { kind: 'conflict' }
+  /** Outra requisição está fazendo o trabalho agora: espere e tente de novo. */
+  | { kind: 'busy' };
+
+/** Chaves de idempotência por pessoa (ASM-053): a resposta de sucesso fica guardada por 24 horas. */
+export interface IdempotencyStore {
+  /**
+   * Reserva a chave numa linha antes do trabalho (`INSERT ... ON CONFLICT DO NOTHING`): de duas
+   * requisições com a mesma chave ao mesmo tempo, uma só recebe `claimed`. Chave vencida vale como
+   * nova; em andamento há mais tempo do que o razoável (o servidor caiu) é retomada.
+   */
+  claim(userId: string, key: string, requestHash: string): Promise<IdempotencyClaim>;
+  /** Guarda a resposta de sucesso (201) e encerra o andamento. */
+  complete(userId: string, key: string, response: StoredCheckout): Promise<void>;
+  /** Recusa ou erro: a chave não guarda nada e pode ser usada de novo. */
+  release(userId: string, key: string): Promise<void>;
+}
+
+export const IDEMPOTENCY_STORE = Symbol('IDEMPOTENCY_STORE');

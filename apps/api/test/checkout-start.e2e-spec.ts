@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -5,12 +6,14 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   CHECKOUT_READER,
   type CheckoutReader,
+  IDEMPOTENCY_STORE,
+  type IdempotencyStore,
   ORDER_REPOSITORY,
   type OrderRepository,
 } from '../src/modules/checkout/application/order.repository.js';
 import { StartCheckoutUseCase } from '../src/modules/checkout/application/start-checkout.use-case.js';
 import { InsufficientStockError, ItemUnavailableError, PriceChangedError } from '../src/modules/checkout/domain/checkout-errors.js';
-import type { OrderDraft } from '../src/modules/checkout/domain/order.js';
+import { fingerprintOf, type OrderDraft } from '../src/modules/checkout/domain/order.js';
 import { createPerson, startTestApp, type TestApp, type TestPerson } from './support/admin-test-kit.js';
 import { cartApi, variantIds } from './support/cart-test-kit.js';
 import { checkoutApi, createAddress, FakeCheckoutGateway, fillCart, setShipping, wipeOrders } from './support/checkout-test-kit.js';
@@ -362,9 +365,11 @@ describe('US-051 — O comprador transforma o carrinho num pedido', () => {
       return { sellerId, storeName: 'Loja', items: [item], itemsSubtotalCents, shippingCents: 0, commissionBps: 1200, commissionCents, payoutAmountCents: itemsSubtotalCents - commissionCents };
     });
     const total = sellerOrders.reduce((sum, so) => sum + so.itemsSubtotalCents, 0);
+    const address = { recipientName: 'Dani', zipCode: '01310100', street: 'Rua', number: '1', complement: null, district: 'Centro', city: 'São Paulo', state: 'SP' } as const;
     return {
       userId: dani.id,
-      address: { recipientName: 'Dani', zipCode: '01310100', street: 'Rua', number: '1', complement: null, district: 'Centro', city: 'São Paulo', state: 'SP' },
+      address,
+      fingerprint: fingerprintOf(sellerOrders.flatMap((so) => so.items), address),
       sellerOrders,
       itemsTotalCents: total,
       shippingTotalCents: 0,
@@ -423,7 +428,7 @@ describe('US-051 — O comprador transforma o carrinho num pedido', () => {
       shippingOf: (ids) => real.shippingOf(ids),
       commissionBpsOf: (ids) => real.commissionBpsOf(ids),
     };
-    return new StartCheckoutUseCase(leitor, t.app.get<OrderRepository>(ORDER_REPOSITORY), gateway.asGateway(), storage, 'http://localhost:3000');
+    return new StartCheckoutUseCase(leitor, t.app.get<OrderRepository>(ORDER_REPOSITORY), t.app.get<IdempotencyStore>(IDEMPOTENCY_STORE), gateway.asGateway(), storage, 'http://localhost:3000');
   }
 
   // Dado: a conferência passou e, antes de reservar, a loja muda o preço do vestido
@@ -433,7 +438,7 @@ describe('US-051 — O comprador transforma o carrinho num pedido', () => {
     await fillCart(t.prisma, dani.id, [{ variantId: v.p!, quantity: 1 }, { variantId: v.saia!, quantity: 1 }]);
     const caso = startComMudancaNaJanela(() => t.prisma.productVariant.update({ where: { id: v.saia! }, data: { priceCents: 5500 } }));
 
-    const falha = await caso.execute(dani.id, daniAddress).catch((error: unknown) => error);
+    const falha = await caso.execute({ userId: dani.id, addressId: daniAddress, key: randomUUID() }).catch((error: unknown) => error);
 
     expect(falha).toBeInstanceOf(PriceChangedError);
     expect((falha as PriceChangedError).extensions).toEqual({
@@ -466,7 +471,7 @@ describe('US-051 — O comprador transforma o carrinho num pedido', () => {
     for (const [nome, quebrar, consertar] of casos) {
       await t.prisma.cartItem.deleteMany();
       await fillCart(t.prisma, dani.id, [{ variantId: v.p!, quantity: 1 }, { variantId: v.saia!, quantity: 1 }]);
-      const falha = await startComMudancaNaJanela(quebrar).execute(dani.id, daniAddress).catch((error: unknown) => error);
+      const falha = await startComMudancaNaJanela(quebrar).execute({ userId: dani.id, addressId: daniAddress, key: randomUUID() }).catch((error: unknown) => error);
       expect([nome, (falha as Error).name], nome).toEqual([nome, 'ItemUnavailableError']);
       expect((falha as ItemUnavailableError).extensions).toEqual({ items: [{ variantId: v.saia, title: 'Saia Plissada' }] });
       await expectNothingHappened();
@@ -481,7 +486,7 @@ describe('US-051 — O comprador transforma o carrinho num pedido', () => {
     await fillCart(t.prisma, dani.id, [{ variantId: v.saia!, quantity: 2 }]);
     const caso = startComMudancaNaJanela(() => t.prisma.productVariant.update({ where: { id: v.saia! }, data: { stock: 1 } }));
 
-    const falha = await caso.execute(dani.id, daniAddress).catch((error: unknown) => error);
+    const falha = await caso.execute({ userId: dani.id, addressId: daniAddress, key: randomUUID() }).catch((error: unknown) => error);
 
     expect(falha).toBeInstanceOf(InsufficientStockError);
     expect((falha as InsufficientStockError).extensions).toEqual({
@@ -498,12 +503,13 @@ describe('US-051 — O comprador transforma o carrinho num pedido', () => {
     const semSite = new StartCheckoutUseCase(
       t.app.get<CheckoutReader>(CHECKOUT_READER),
       t.app.get<OrderRepository>(ORDER_REPOSITORY),
+      t.app.get<IdempotencyStore>(IDEMPOTENCY_STORE),
       gateway.asGateway(),
       storage,
       null,
     );
 
-    await expect(semSite.execute(dani.id, daniAddress)).rejects.toThrow(/SITE_URL/);
+    await expect(semSite.execute({ userId: dani.id, addressId: daniAddress, key: randomUUID() })).rejects.toThrow(/SITE_URL/);
 
     await expectNothingHappened();
   });

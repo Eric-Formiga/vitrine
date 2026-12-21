@@ -74,3 +74,23 @@ export class ShippingUnavailableError extends DomainError {
     super(`Sem frete para o seu CEP em: ${stores.map((s) => s.name).join(', ')}. Tire os itens dessa loja para continuar.`, { stores });
   }
 }
+
+/** AC-162: a mesma chave, com outro corpo: quase certamente um erro de quem chama, e nunca é executado. */
+export class IdempotencyConflictError extends DomainError {
+  readonly code = 'IDEMPOTENCY_CONFLICT';
+  override readonly status = 422;
+
+  constructor() {
+    super('Esta Idempotency-Key já foi usada com outro pedido. Use uma chave nova para um pedido diferente.');
+  }
+}
+
+/** A mesma chave ainda está sendo processada por outra requisição e não terminou a tempo: tente de novo. */
+export class RequestInProgressError extends DomainError {
+  readonly code = 'REQUEST_IN_PROGRESS';
+  override readonly status = 409;
+
+  constructor() {
+    super('Este pedido ainda está sendo processado. Aguarde um instante e tente de novo, com a mesma chave.');
+  }
+}
