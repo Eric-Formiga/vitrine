@@ -88,7 +88,7 @@
     - **Prova por mutação:** sem a condição de estoque no `UPDATE`, 4 das 50 compras viraram 500: o `CHECK (reserved <= stock)` do banco barrou a venda dupla como última defesa, e o teste caiu (ele exige 1 × 201 e 49 × 409).
     - O k6 (200 usuários) fica para rodar à mão; o teste confere que o script existe com os 200 usuários e a rota.
 
-## T-054 — Pedido pago na confirmação [pendente]
+## T-054 — Pedido pago na confirmação [em-andamento]
 - Refs: US-060, AC-182
 - Arquivos: apps/api/src/modules/checkout/application/order-status.use-case.ts, apps/api/src/modules/checkout/http/checkout.dto.ts, apps/api/src/modules/checkout/infra/prisma-order.repository.ts, apps/api/test/checkout-status.e2e-spec.ts, packages/api-client/openapi.json, packages/api-client/src/schema.d.ts, apps/web/components/order-status.tsx, apps/web/components/order-status.spec.tsx
 - Notas:
