@@ -1,0 +1,27 @@
+{
+  "feature": "confirmacao",
+  "timestamp": "2026-12-21T00:34:52.721Z",
+  "gitRev": "f7e925d",
+  "command": "node scripts/spec-tests.mjs",
+  "reporter": "vitest-json",
+  "exitCode": 0,
+  "testsParsed": 477,
+  "results": {
+    "AC-178": {
+      "status": "pass",
+      "testName": "modelos de e-mail @spec:AC-178 todo e-mail sai com assunto, HTML e uma versão em texto sem marcação @spec:AC-178 todo e-mail sai com assunto, HTML e uma versão em texto sem marcação",
+      "method": "vitest-json"
+    },
+    "AC-180": {
+      "status": "pass",
+      "testName": "modelos de e-mail @spec:AC-180 o comprador recebe \"pagamento não concluído\" com o link para refazer o carrinho @spec:AC-180 o comprador recebe \"pagamento não concluído\" com o link para refazer o carrinho",
+      "method": "vitest-json"
+    },
+    "AC-181": {
+      "status": "pass",
+      "testName": "US-059 — Sem vender o que não existe, com muita gente AC-181: 50 compras ao mesmo tempo pela última unidade @spec:AC-181 @spec:US-059 AC-181: 50 compras ao mesmo tempo pela última unidade @spec:AC-181 @spec:US-059",
+      "method": "vitest-json"
+    }
+  },
+  "principles": {}
+}
