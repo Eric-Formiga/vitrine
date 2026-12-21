@@ -320,6 +320,23 @@ model Notification {
   @@map("notifications")
 }
 
+// Fatos do domínio gravados na mesma transação de quem os causa (feature confirmacao, AC-176). O
+// relay publica os pendentes nas filas do pg-boss, na ordem, e marca `published_at` (AC-177).
+model OutboxEvent {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  aggregateType String    @map("aggregate_type")
+  aggregateId   String    @map("aggregate_id") @db.Uuid
+  type          String
+  payload       Json
+  createdAt     DateTime  @default(now()) @map("created_at")
+  publishedAt   DateTime? @map("published_at")
+  attempts      Int       @default(0)
+  lastError     String?   @map("last_error")
+
+  @@index([createdAt], map: "outbox_events_pending_idx", where: raw("published_at IS NULL"))
+  @@map("outbox_events")
+}
+
 // Carrinho (feature carrinho): um por conta (user_id) ou um por visitante (token_hash, o SHA-256
 // do token, que nunca é guardado, ASM-045). O CHECK da migração garante que é um ou outro.
 model Cart {

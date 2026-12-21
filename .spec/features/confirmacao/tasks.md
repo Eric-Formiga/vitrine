@@ -19,11 +19,16 @@
 
 ## T-049 — Outbox e relay [pendente]
 - Refs: US-057, AC-176, AC-177
-- Arquivos: apps/api/prisma/schema.prisma, apps/api/prisma/migrations, apps/api/src/app.module.ts, apps/api/src/shared/outbox/outbox.module.ts, apps/api/src/shared/outbox/outbox.ts, apps/api/src/shared/outbox/outbox-relay.ts, apps/api/src/shared/outbox/outbox-relay.spec.ts, apps/api/src/modules/checkout/application/expire-orders.use-case.ts, apps/api/src/modules/checkout/infra/prisma-order.repository.ts, apps/api/test/outbox-relay.e2e-spec.ts, docs/ARCHITECTURE.md
+- Arquivos: apps/api/prisma/schema.prisma, apps/api/prisma/migrations, apps/api/src/app.module.ts, apps/api/src/shared/outbox/outbox.module.ts, apps/api/src/shared/outbox/outbox.ts, apps/api/src/shared/outbox/outbox-relay.ts, apps/api/src/shared/queue/job-queue.port.ts, apps/api/src/shared/queue/pg-boss.job-queue.ts, apps/api/test/outbox-relay.e2e-spec.ts
 - Notas:
-  - **Depende da T-047** (a expiração grava o `OrderExpired`).
+  - Feita antes da T-047, que passa a gravar o `OrderExpired` por `appendOrderEvent` (nota na T-047 do checkout).
   - `outbox_events` como no DATA_MODEL. `appendEvent(tx, evento)` recebe a transação de quem grava: o evento nasce junto com a mudança.
   - Relay: `SELECT ... FOR UPDATE SKIP LOCKED LIMIT 100 ORDER BY created_at`, publica na fila `events.<tipo>` do pg-boss com o id do evento como `singletonKey`, marca `published_at`. Roda pelo cron do pg-boss a cada 10 s e é acordado depois de cada gravação.
+  - Feito assim:
+    - O id do job do pg-boss é o próprio id do evento (`send(..., { id })`), no lugar do `singletonKey`: uma publicação repetida não cria outro job, sem depender da política da fila.
+    - O cron do pg-boss vai de minuto em minuto, então as rodadas de 10 s são um `setInterval` (só com `RUN_WORKER`), mais o `wake()` depois de cada gravação.
+    - O relay para na primeira falha da rodada: o evento seguinte não sai antes do que falhou (ordem por pedido).
+    - **Prova por mutação:** 4 defeitos injetados (sem trava, segue depois da falha, job sem o id do evento, não marca publicado); os 4 pegos. Tirar só o `SKIP LOCKED`, deixando o `FOR UPDATE`, é equivalente: o segundo relay espera e relê as linhas já publicadas.
 
 ## T-050 — Webhook: pedido pago e cartão recusado [pendente]
 - Refs: US-055, AC-172, AC-173, AC-174

@@ -8,9 +8,14 @@ export interface WorkOptions {
   retryBackoff?: boolean;
 }
 
+export interface SendOptions {
+  /** Id do job: um segundo envio com o mesmo id não cria outro job (ex.: o id do evento da outbox). */
+  id?: string;
+}
+
 export interface JobQueue {
   /** Enfileira um job; devolve o id dele. */
-  send(queue: string, data: object): Promise<string | null>;
+  send(queue: string, data: object, options?: SendOptions): Promise<string | null>;
   /** Registra quem processa a fila. Só consome se RUN_WORKER=true. Chame no onModuleInit. */
   work<T = unknown>(queue: string, handler: (data: T) => Promise<void>, options?: WorkOptions): void;
   /**
