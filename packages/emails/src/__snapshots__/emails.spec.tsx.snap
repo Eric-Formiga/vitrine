@@ -1,0 +1,131 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`modelos de e-mail > Pix devolvido: o conteúdo não muda sem querer (snapshot) > assunto 1`] = `"Seu Pix foi devolvido"`;
+
+exports[`modelos de e-mail > Pix devolvido: o conteúdo não muda sem querer (snapshot) > html 1`] = `"<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html dir="ltr" lang="pt-BR"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/><meta name="x-apple-disable-message-reformatting"/></head><body style="background-color:#f4f4f5;margin:0;padding:0"><!--$--><!--html--><!--head--><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">Devolvemos R$ 507,70 do seu Pix.<div> ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿</div></div><!--body--><table border="0" width="100%" cellPadding="0" cellSpacing="0" role="presentation" align="center"><tbody><tr><td style="background-color:#f4f4f5;margin:0;padding:24px 0;font-family:Helvetica, Arial, sans-serif"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="max-width:560px;background-color:#ffffff;margin:0 auto;padding:32px;border-radius:8px"><tbody><tr style="width:100%"><td><p style="font-size:20px;line-height:24px;font-weight:700;letter-spacing:0.04em;color:#18181b;margin:0 0 24px;margin-top:0;margin-right:0;margin-bottom:24px;margin-left:0">Vitrine</p><p style="font-size:22px;line-height:30px;color:#18181b;margin:0 0 12px;margin-top:0;margin-right:0;margin-bottom:12px;margin-left:0">Seu Pix foi devolvido</p><p style="font-size:15px;line-height:24px;color:#18181b;margin:0 0 12px;margin-top:0;margin-right:0;margin-bottom:12px;margin-left:0">Olá, <!-- -->Marina<!-- -->! Devolvemos <!-- -->R$ 507,70<!-- --> do pedido <!-- -->VT-48213<!-- --> em <!-- -->21/12/2026 11:05<!-- -->.</p><p style="font-size:15px;line-height:24px;color:#18181b;margin:0 0 12px;margin-top:0;margin-right:0;margin-bottom:12px;margin-left:0">Motivo: <!-- -->o Pix foi pago depois do prazo e os itens já tinham voltado para o estoque.</p><p style="font-size:15px;line-height:24px;color:#18181b;margin:0 0 12px;margin-top:0;margin-right:0;margin-bottom:12px;margin-left:0">O valor volta para a conta que fez o Pix, e o prazo para aparecer depende do seu banco.</p><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin:24px 0 0"><tbody><tr><td><a href="https://vitrine.example.com/conta/pedidos/48213" style="line-height:100%;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px;background-color:#18181b;color:#ffffff;font-size:15px;padding:12px 20px;border-radius:6px;padding-top:12px;padding-right:20px;padding-bottom:12px;padding-left:20px" target="_blank"><span><!--[if mso]><i style="mso-font-width:500%;mso-text-raise:18" hidden>&#8202;&#8202;</i><![endif]--></span><span style="max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px;mso-text-raise:9px">Ver meu pedido</span><span><!--[if mso]><i style="mso-font-width:500%" hidden>&#8202;&#8202;&#8203;</i><![endif]--></span></a></td></tr></tbody></table><p style="font-size:13px;line-height:20px;color:#52525b;margin:16px 0 0;margin-top:16px;margin-right:0;margin-bottom:0;margin-left:0">Se o botão não abrir, copie este endereço: <a href="https://vitrine.example.com/conta/pedidos/48213" style="color:#067df7;text-decoration-line:none" target="_blank">https://vitrine.example.com/conta/pedidos/48213</a></p><hr style="width:100%;border:none;border-top:1px solid #eaeaea;border-color:#e4e4e7;margin:24px 0"/><p style="font-size:13px;line-height:20px;color:#52525b;margin:0 0 8px;margin-top:0;margin-right:0;margin-bottom:8px;margin-left:0">Vitrine · marketplace de moda com várias lojas. Você recebeu este e-mail porque fez ou recebeu um pedido na Vitrine.</p><p style="font-size:13px;line-height:20px;color:#52525b;margin:0 0 8px;margin-top:0;margin-right:0;margin-bottom:8px;margin-left:0">É uma mensagem automática sobre o seu pedido: não responda a este e-mail.</p></td></tr></tbody></table></td></tr></tbody></table><!--/$--></body></html>"`;
+
+exports[`modelos de e-mail > Pix devolvido: o conteúdo não muda sem querer (snapshot) > texto 1`] = `
+"Vitrine
+
+Seu Pix foi devolvido
+
+Olá, Marina! Devolvemos R$ 507,70 do pedido VT-48213 em 21/12/2026 11:05.
+
+Motivo: o Pix foi pago depois do prazo e os itens já tinham voltado para o estoque.
+
+O valor volta para a conta que fez o Pix, e o prazo para aparecer depende do seu banco.
+
+Ver meu pedido https://vitrine.example.com/conta/pedidos/48213
+
+Se o botão não abrir, copie este endereço: https://vitrine.example.com/conta/pedidos/48213
+
+----------------------------------------
+
+Vitrine · marketplace de moda com várias lojas. Você recebeu este e-mail porque fez ou recebeu um pedido na Vitrine.
+
+É uma mensagem automática sobre o seu pedido: não responda a este e-mail."
+`;
+
+exports[`modelos de e-mail > pagamento não concluído: o conteúdo não muda sem querer (snapshot) > assunto 1`] = `"Pagamento não concluído"`;
+
+exports[`modelos de e-mail > pagamento não concluído: o conteúdo não muda sem querer (snapshot) > html 1`] = `"<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html dir="ltr" lang="pt-BR"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/><meta name="x-apple-disable-message-reformatting"/></head><body style="background-color:#f4f4f5;margin:0;padding:0"><!--$--><!--html--><!--head--><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">O prazo do pagamento acabou e nada foi cobrado.<div> ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿</div></div><!--body--><table border="0" width="100%" cellPadding="0" cellSpacing="0" role="presentation" align="center"><tbody><tr><td style="background-color:#f4f4f5;margin:0;padding:24px 0;font-family:Helvetica, Arial, sans-serif"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="max-width:560px;background-color:#ffffff;margin:0 auto;padding:32px;border-radius:8px"><tbody><tr style="width:100%"><td><p style="font-size:20px;line-height:24px;font-weight:700;letter-spacing:0.04em;color:#18181b;margin:0 0 24px;margin-top:0;margin-right:0;margin-bottom:24px;margin-left:0">Vitrine</p><p style="font-size:22px;line-height:30px;color:#18181b;margin:0 0 12px;margin-top:0;margin-right:0;margin-bottom:12px;margin-left:0">Pagamento não concluído</p><p style="font-size:15px;line-height:24px;color:#18181b;margin:0 0 12px;margin-top:0;margin-right:0;margin-bottom:12px;margin-left:0">Olá, <!-- -->Marina<!-- -->! O prazo para pagar o pedido <!-- -->VT-48213<!-- -->, de <!-- -->R$ 507,70<!-- -->, acabou e o pedido foi cancelado. Nada foi cobrado de você.</p><p style="font-size:15px;line-height:24px;color:#18181b;margin:0 0 12px;margin-top:0;margin-right:0;margin-bottom:12px;margin-left:0">Se ainda quiser a compra, é só montar o carrinho de novo pelo botão abaixo.</p><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin:24px 0 0"><tbody><tr><td><a href="https://vitrine.example.com/carrinho" style="line-height:100%;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px;background-color:#18181b;color:#ffffff;font-size:15px;padding:12px 20px;border-radius:6px;padding-top:12px;padding-right:20px;padding-bottom:12px;padding-left:20px" target="_blank"><span><!--[if mso]><i style="mso-font-width:500%;mso-text-raise:18" hidden>&#8202;&#8202;</i><![endif]--></span><span style="max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px;mso-text-raise:9px">Refazer meu carrinho</span><span><!--[if mso]><i style="mso-font-width:500%" hidden>&#8202;&#8202;&#8203;</i><![endif]--></span></a></td></tr></tbody></table><p style="font-size:13px;line-height:20px;color:#52525b;margin:16px 0 0;margin-top:16px;margin-right:0;margin-bottom:0;margin-left:0">Se o botão não abrir, copie este endereço: <a href="https://vitrine.example.com/carrinho" style="color:#067df7;text-decoration-line:none" target="_blank">https://vitrine.example.com/carrinho</a></p><hr style="width:100%;border:none;border-top:1px solid #eaeaea;border-color:#e4e4e7;margin:24px 0"/><p style="font-size:13px;line-height:20px;color:#52525b;margin:0 0 8px;margin-top:0;margin-right:0;margin-bottom:8px;margin-left:0">Vitrine · marketplace de moda com várias lojas. Você recebeu este e-mail porque fez ou recebeu um pedido na Vitrine.</p><p style="font-size:13px;line-height:20px;color:#52525b;margin:0 0 8px;margin-top:0;margin-right:0;margin-bottom:8px;margin-left:0">É uma mensagem automática sobre o seu pedido: não responda a este e-mail.</p></td></tr></tbody></table></td></tr></tbody></table><!--/$--></body></html>"`;
+
+exports[`modelos de e-mail > pagamento não concluído: o conteúdo não muda sem querer (snapshot) > texto 1`] = `
+"Vitrine
+
+Pagamento não concluído
+
+Olá, Marina! O prazo para pagar o pedido VT-48213, de R$ 507,70, acabou e o pedido foi cancelado. Nada foi cobrado de você.
+
+Se ainda quiser a compra, é só montar o carrinho de novo pelo botão abaixo.
+
+Refazer meu carrinho https://vitrine.example.com/carrinho
+
+Se o botão não abrir, copie este endereço: https://vitrine.example.com/carrinho
+
+----------------------------------------
+
+Vitrine · marketplace de moda com várias lojas. Você recebeu este e-mail porque fez ou recebeu um pedido na Vitrine.
+
+É uma mensagem automática sobre o seu pedido: não responda a este e-mail."
+`;
+
+exports[`modelos de e-mail > pedido pago (comprador): o conteúdo não muda sem querer (snapshot) > assunto 1`] = `"Pedido VT-48213 confirmado"`;
+
+exports[`modelos de e-mail > pedido pago (comprador): o conteúdo não muda sem querer (snapshot) > html 1`] = `"<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html dir="ltr" lang="pt-BR"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/><meta name="x-apple-disable-message-reformatting"/></head><body style="background-color:#f4f4f5;margin:0;padding:0"><!--$--><!--html--><!--head--><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">Recebemos o pagamento do pedido VT-48213.<div> ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿</div></div><!--body--><table border="0" width="100%" cellPadding="0" cellSpacing="0" role="presentation" align="center"><tbody><tr><td style="background-color:#f4f4f5;margin:0;padding:24px 0;font-family:Helvetica, Arial, sans-serif"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="max-width:560px;background-color:#ffffff;margin:0 auto;padding:32px;border-radius:8px"><tbody><tr style="width:100%"><td><p style="font-size:20px;line-height:24px;font-weight:700;letter-spacing:0.04em;color:#18181b;margin:0 0 24px;margin-top:0;margin-right:0;margin-bottom:24px;margin-left:0">Vitrine</p><p style="font-size:22px;line-height:30px;color:#18181b;margin:0 0 12px;margin-top:0;margin-right:0;margin-bottom:12px;margin-left:0">Pedido VT-48213 confirmado</p><p style="font-size:15px;line-height:24px;color:#18181b;margin:0 0 12px;margin-top:0;margin-right:0;margin-bottom:12px;margin-left:0">Olá, <!-- -->Marina<!-- -->! Recebemos o seu pagamento em <!-- -->20/12/2026 22:30<!-- -->. Seu pedido tem itens de <!-- -->2 lojas<!-- -->, e cada loja envia o dela.</p><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin:0 0 16px"><tbody><tr><td><p style="font-size:15px;line-height:24px;color:#18181b;margin:0 0 4px;font-weight:700;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Ateliê Aurora</p><p style="font-size:14px;line-height:20px;color:#18181b;margin:4px 0;font-weight:400;margin-top:4px;margin-right:0;margin-bottom:4px;margin-left:0">1× Vestido midi linho (M · Areia) — R$ 259,90</p><p style="font-size:14px;line-height:20px;color:#18181b;margin:4px 0;font-weight:400;margin-top:4px;margin-right:0;margin-bottom:4px;margin-left:0">2× Lenço de seda — R$ 99,00</p><p style="font-size:14px;line-height:20px;color:#18181b;margin:4px 0;font-weight:400;margin-top:4px;margin-right:0;margin-bottom:4px;margin-left:0">Frete — R$ 18,90</p><p style="font-size:14px;line-height:20px;color:#18181b;margin:4px 0;font-weight:700;margin-top:4px;margin-right:0;margin-bottom:4px;margin-left:0">Total da loja — R$ 377,80</p><p style="font-size:13px;line-height:20px;color:#52525b;margin:0 0 8px;margin-top:0;margin-right:0;margin-bottom:8px;margin-left:0">A Ateliê Aurora envia até 23/12/2026.</p></td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin:0 0 16px"><tbody><tr><td><p style="font-size:15px;line-height:24px;color:#18181b;margin:0 0 4px;font-weight:700;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">Casa Mar</p><p style="font-size:14px;line-height:20px;color:#18181b;margin:4px 0;font-weight:400;margin-top:4px;margin-right:0;margin-bottom:4px;margin-left:0">1× Camisa de algodão (G · Branco) — R$ 129,90</p><p style="font-size:14px;line-height:20px;color:#18181b;margin:4px 0;font-weight:400;margin-top:4px;margin-right:0;margin-bottom:4px;margin-left:0">Frete — R$ 0,00</p><p style="font-size:14px;line-height:20px;color:#18181b;margin:4px 0;font-weight:700;margin-top:4px;margin-right:0;margin-bottom:4px;margin-left:0">Total da loja — R$ 129,90</p><p style="font-size:13px;line-height:20px;color:#52525b;margin:0 0 8px;margin-top:0;margin-right:0;margin-bottom:8px;margin-left:0">A Casa Mar envia até 23/12/2026.</p></td></tr></tbody></table><hr style="width:100%;border:none;border-top:1px solid #eaeaea;border-color:#e4e4e7;margin:24px 0"/><p style="font-size:14px;line-height:20px;color:#18181b;margin:4px 0;font-weight:700;margin-top:4px;margin-right:0;margin-bottom:4px;margin-left:0">Total do pedido — R$ 507,70</p><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin:24px 0 0"><tbody><tr><td><a href="https://vitrine.example.com/conta/pedidos/48213" style="line-height:100%;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px;background-color:#18181b;color:#ffffff;font-size:15px;padding:12px 20px;border-radius:6px;padding-top:12px;padding-right:20px;padding-bottom:12px;padding-left:20px" target="_blank"><span><!--[if mso]><i style="mso-font-width:500%;mso-text-raise:18" hidden>&#8202;&#8202;</i><![endif]--></span><span style="max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px;mso-text-raise:9px">Ver meu pedido</span><span><!--[if mso]><i style="mso-font-width:500%" hidden>&#8202;&#8202;&#8203;</i><![endif]--></span></a></td></tr></tbody></table><p style="font-size:13px;line-height:20px;color:#52525b;margin:16px 0 0;margin-top:16px;margin-right:0;margin-bottom:0;margin-left:0">Se o botão não abrir, copie este endereço: <a href="https://vitrine.example.com/conta/pedidos/48213" style="color:#067df7;text-decoration-line:none" target="_blank">https://vitrine.example.com/conta/pedidos/48213</a></p><hr style="width:100%;border:none;border-top:1px solid #eaeaea;border-color:#e4e4e7;margin:24px 0"/><p style="font-size:13px;line-height:20px;color:#52525b;margin:0 0 8px;margin-top:0;margin-right:0;margin-bottom:8px;margin-left:0">Vitrine · marketplace de moda com várias lojas. Você recebeu este e-mail porque fez ou recebeu um pedido na Vitrine.</p><p style="font-size:13px;line-height:20px;color:#52525b;margin:0 0 8px;margin-top:0;margin-right:0;margin-bottom:8px;margin-left:0">É uma mensagem automática sobre o seu pedido: não responda a este e-mail.</p></td></tr></tbody></table></td></tr></tbody></table><!--/$--></body></html>"`;
+
+exports[`modelos de e-mail > pedido pago (comprador): o conteúdo não muda sem querer (snapshot) > texto 1`] = `
+"Vitrine
+
+Pedido VT-48213 confirmado
+
+Olá, Marina! Recebemos o seu pagamento em 20/12/2026 22:30. Seu pedido tem itens de 2 lojas, e cada loja envia o dela.
+
+Ateliê Aurora
+
+1× Vestido midi linho (M · Areia) — R$ 259,90
+
+2× Lenço de seda — R$ 99,00
+
+Frete — R$ 18,90
+
+Total da loja — R$ 377,80
+
+A Ateliê Aurora envia até 23/12/2026.
+
+Casa Mar
+
+1× Camisa de algodão (G · Branco) — R$ 129,90
+
+Frete — R$ 0,00
+
+Total da loja — R$ 129,90
+
+A Casa Mar envia até 23/12/2026.
+
+----------------------------------------
+
+Total do pedido — R$ 507,70
+
+Ver meu pedido https://vitrine.example.com/conta/pedidos/48213
+
+Se o botão não abrir, copie este endereço: https://vitrine.example.com/conta/pedidos/48213
+
+----------------------------------------
+
+Vitrine · marketplace de moda com várias lojas. Você recebeu este e-mail porque fez ou recebeu um pedido na Vitrine.
+
+É uma mensagem automática sobre o seu pedido: não responda a este e-mail."
+`;
+
+exports[`modelos de e-mail > pedido pago (loja): o conteúdo não muda sem querer (snapshot) > assunto 1`] = `"Nova venda: despache até 23/12/2026"`;
+
+exports[`modelos de e-mail > pedido pago (loja): o conteúdo não muda sem querer (snapshot) > html 1`] = `"<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html dir="ltr" lang="pt-BR"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/><meta name="x-apple-disable-message-reformatting"/></head><body style="background-color:#f4f4f5;margin:0;padding:0"><!--$--><!--html--><!--head--><div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">Despache até 23/12/2026.<div> ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿</div></div><!--body--><table border="0" width="100%" cellPadding="0" cellSpacing="0" role="presentation" align="center"><tbody><tr><td style="background-color:#f4f4f5;margin:0;padding:24px 0;font-family:Helvetica, Arial, sans-serif"><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="max-width:560px;background-color:#ffffff;margin:0 auto;padding:32px;border-radius:8px"><tbody><tr style="width:100%"><td><p style="font-size:20px;line-height:24px;font-weight:700;letter-spacing:0.04em;color:#18181b;margin:0 0 24px;margin-top:0;margin-right:0;margin-bottom:24px;margin-left:0">Vitrine</p><p style="font-size:22px;line-height:30px;color:#18181b;margin:0 0 12px;margin-top:0;margin-right:0;margin-bottom:12px;margin-left:0">Nova venda na Ateliê Aurora</p><p style="font-size:15px;line-height:24px;color:#18181b;margin:0 0 12px;margin-top:0;margin-right:0;margin-bottom:12px;margin-left:0">O pedido <!-- -->VT-48213<!-- --> foi pago em <!-- -->20/12/2026 22:30<!-- -->. Despache até <!-- -->23/12/2026<!-- -->. Os dados de entrega estão no pedido.</p><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin:0 0 16px"><tbody><tr><td><p style="font-size:14px;line-height:20px;color:#18181b;margin:4px 0;font-weight:400;margin-top:4px;margin-right:0;margin-bottom:4px;margin-left:0">1× Vestido midi linho (M · Areia) — R$ 259,90</p><p style="font-size:14px;line-height:20px;color:#18181b;margin:4px 0;font-weight:400;margin-top:4px;margin-right:0;margin-bottom:4px;margin-left:0">2× Lenço de seda — R$ 99,00</p><p style="font-size:14px;line-height:20px;color:#18181b;margin:4px 0;font-weight:400;margin-top:4px;margin-right:0;margin-bottom:4px;margin-left:0">Frete — R$ 18,90</p><p style="font-size:14px;line-height:20px;color:#18181b;margin:4px 0;font-weight:700;margin-top:4px;margin-right:0;margin-bottom:4px;margin-left:0">Total da loja — R$ 377,80</p><p style="font-size:13px;line-height:20px;color:#52525b;margin:0 0 8px;margin-top:0;margin-right:0;margin-bottom:8px;margin-left:0">Valores desta venda.</p></td></tr></tbody></table><table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin:24px 0 0"><tbody><tr><td><a href="https://vitrine.example.com/minha-loja/pedidos/48213" style="line-height:100%;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px;background-color:#18181b;color:#ffffff;font-size:15px;padding:12px 20px;border-radius:6px;padding-top:12px;padding-right:20px;padding-bottom:12px;padding-left:20px" target="_blank"><span><!--[if mso]><i style="mso-font-width:500%;mso-text-raise:18" hidden>&#8202;&#8202;</i><![endif]--></span><span style="max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px;mso-text-raise:9px">Ver o pedido e despachar</span><span><!--[if mso]><i style="mso-font-width:500%" hidden>&#8202;&#8202;&#8203;</i><![endif]--></span></a></td></tr></tbody></table><p style="font-size:13px;line-height:20px;color:#52525b;margin:16px 0 0;margin-top:16px;margin-right:0;margin-bottom:0;margin-left:0">Se o botão não abrir, copie este endereço: <a href="https://vitrine.example.com/minha-loja/pedidos/48213" style="color:#067df7;text-decoration-line:none" target="_blank">https://vitrine.example.com/minha-loja/pedidos/48213</a></p><hr style="width:100%;border:none;border-top:1px solid #eaeaea;border-color:#e4e4e7;margin:24px 0"/><p style="font-size:13px;line-height:20px;color:#52525b;margin:0 0 8px;margin-top:0;margin-right:0;margin-bottom:8px;margin-left:0">Vitrine · marketplace de moda com várias lojas. Você recebeu este e-mail porque fez ou recebeu um pedido na Vitrine.</p><p style="font-size:13px;line-height:20px;color:#52525b;margin:0 0 8px;margin-top:0;margin-right:0;margin-bottom:8px;margin-left:0">É uma mensagem automática sobre o seu pedido: não responda a este e-mail.</p></td></tr></tbody></table></td></tr></tbody></table><!--/$--></body></html>"`;
+
+exports[`modelos de e-mail > pedido pago (loja): o conteúdo não muda sem querer (snapshot) > texto 1`] = `
+"Vitrine
+
+Nova venda na Ateliê Aurora
+
+O pedido VT-48213 foi pago em 20/12/2026 22:30. Despache até 23/12/2026. Os dados de entrega estão no pedido.
+
+1× Vestido midi linho (M · Areia) — R$ 259,90
+
+2× Lenço de seda — R$ 99,00
+
+Frete — R$ 18,90
+
+Total da loja — R$ 377,80
+
+Valores desta venda.
+
+Ver o pedido e despachar https://vitrine.example.com/minha-loja/pedidos/48213
+
+Se o botão não abrir, copie este endereço: https://vitrine.example.com/minha-loja/pedidos/48213
+
+----------------------------------------
+
+Vitrine · marketplace de moda com várias lojas. Você recebeu este e-mail porque fez ou recebeu um pedido na Vitrine.
+
+É uma mensagem automática sobre o seu pedido: não responda a este e-mail."
+`;
