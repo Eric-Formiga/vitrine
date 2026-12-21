@@ -30,3 +30,6 @@ Thumbs.db
 .spec/features/*/plano-execucao.*
 .spec/features/*/plano.json
 .spec/features/*/executar-tarefas.sh
+
+# Tokens dos testes de carga (tests/load/README.md)
+tests/load/buyers.json
