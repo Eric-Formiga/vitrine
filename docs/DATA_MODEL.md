@@ -182,4 +182,4 @@ Pedido com duas lojas, cupom de plataforma de 10% (máx R$ 30) e cupom da loja A
 | Comissão 12% | 2160 | 1200 |
 | **Repasse** = base − comissão + frete | 17830 | 11290 |
 
-Plataforma recebe 29680, repassa 29120, fica com 560 brutos (3360 de comissão − 2800 do cupom que ela custeou), dos quais paga a taxa do Asaas. O cupom de plataforma incide sobre a soma das bases (após cupons de loja), sem frete. Arredondamento: comissão por `Math.round` (half-even) por sub-pedido; resto do rateio do cupom vai para a última loja.
+Plataforma recebe 29680, repassa 29120, fica com 560 brutos (3360 de comissão − 2800 do cupom que ela custeou), dos quais paga a taxa do Asaas. O cupom de plataforma incide sobre a soma das bases (após cupons de loja), sem frete. Arredondamento: comissão por sub-pedido arredondada com meio centavo para cima (o `Math.round`, em inteiros: `floor((subtotal × bps + 5000) / 10000)`); resto do rateio do cupom vai para a última loja.
