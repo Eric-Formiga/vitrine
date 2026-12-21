@@ -3,6 +3,8 @@ import { Module } from '@nestjs/common';
 import { ENV } from '../../shared/config/config.module.js';
 import type { Env } from '../../shared/config/env.js';
 import { CHECKOUT_READER, CHECKOUT_SITE_URL, IDEMPOTENCY_STORE, ORDER_REPOSITORY } from './application/order.repository.js';
+import { CancelCheckoutJob, CancelCheckoutUseCase } from './application/cancel-checkout.use-case.js';
+import { ExpireOrdersJob, ExpireOrdersUseCase } from './application/expire-orders.use-case.js';
 import { ConfirmPaymentUseCase } from './application/confirm-payment.use-case.js';
 import { OrderStatusUseCase } from './application/order-status.use-case.js';
 import { PAYMENT_CONFIRMATION_REPOSITORY } from './application/payment-confirmation.repository.js';
@@ -24,6 +26,10 @@ function siteUrlOf(env: Env): string | null {
   providers: [
     StartCheckoutUseCase,
     OrderStatusUseCase,
+    ExpireOrdersUseCase,
+    ExpireOrdersJob,
+    CancelCheckoutUseCase,
+    CancelCheckoutJob,
     ConfirmPaymentUseCase,
     { provide: PAYMENT_CONFIRMATION_REPOSITORY, useClass: PrismaPaymentConfirmationRepository },
     { provide: CHECKOUT_READER, useClass: PrismaCheckoutReader },

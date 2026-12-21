@@ -7,6 +7,7 @@ import type {
   HostedCheckout,
   PaymentGateway,
 } from '../../src/modules/payments/application/payment-gateway.port.js';
+import type { JobQueue, WorkOptions } from '../../src/shared/queue/job-queue.port.js';
 import type { TestApp } from './admin-test-kit.js';
 
 // Kit dos testes do checkout: um "Asaas" falso que só cria o Checkout, e os dados prontos
@@ -128,4 +129,34 @@ export async function wipeOrders(prisma: TestApp['prisma']): Promise<void> {
   await prisma.sellerOrder.deleteMany();
   await prisma.order.deleteMany();
   await prisma.$executeRaw`ALTER SEQUENCE order_number_seq RESTART WITH 1`;
+}
+
+/**
+ * Uma fila que só anota: o que foi enfileirado e quem se registrou para trabalhar nela. Para provar o que
+ * a expiração manda para a fila sem esperar o pg-boss.
+ */
+export class RecordingQueue implements JobQueue {
+  readonly sent: { queue: string; data: unknown }[] = [];
+  readonly workers = new Map<string, { handler: (data: never) => Promise<void>; options?: WorkOptions }>();
+  readonly schedules = new Map<string, string>();
+  /** Liga para o envio falhar, como a fila fora do ar. */
+  failSend = false;
+
+  async send(queue: string, data: object): Promise<string | null> {
+    if (this.failSend) throw new Error('fila fora do ar');
+    this.sent.push({ queue, data });
+    return `job-${this.sent.length}`;
+  }
+
+  work<T = unknown>(queue: string, handler: (data: T) => Promise<void>, options?: WorkOptions): void {
+    this.workers.set(queue, { handler: handler as (data: never) => Promise<void>, options });
+  }
+
+  schedule(queue: string, cron: string): void {
+    this.schedules.set(queue, cron);
+  }
+
+  isReady(): boolean {
+    return true;
+  }
 }

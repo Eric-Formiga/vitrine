@@ -1,11 +1,11 @@
 {
   "feature": "checkout",
-  "timestamp": "2026-12-21T01:20:48.470Z",
-  "gitRev": "162cce1",
+  "timestamp": "2026-12-21T01:33:25.772Z",
+  "gitRev": "edf6f99",
   "command": "node scripts/spec-tests.mjs",
   "reporter": "vitest-json",
   "exitCode": 0,
-  "testsParsed": 534,
+  "testsParsed": 554,
   "results": {
     "AC-159": {
       "status": "pass",
@@ -19,7 +19,7 @@
     },
     "AC-161": {
       "status": "pass",
-      "testName": "US-051 — O comprador transforma o carrinho num pedido AC-161: a última unidade vai para uma só das duas compras ao mesmo tempo @spec:AC-161 AC-161: a última unidade vai para uma só das duas compras ao mesmo tempo @spec:AC-161",
+      "testName": "US-053 — A reserva vencida devolve o estoque AC-163: se o pedido novo falha, o anterior continua valendo @spec:AC-163 @spec:AC-161 AC-163: se o pedido novo falha, o anterior continua valendo @spec:AC-163 @spec:AC-161",
       "method": "vitest-json"
     },
     "AC-162": {
@@ -29,7 +29,7 @@
     },
     "AC-163": {
       "status": "pass",
-      "testName": "US-051 — Clicar duas vezes nunca cobra duas vezes AC-163: pedido pendente igual é reaproveitado @spec:AC-163 @spec:US-051 AC-163: pedido pendente igual é reaproveitado @spec:AC-163 @spec:US-051",
+      "testName": "US-053 — A reserva vencida devolve o estoque AC-163: ao substituir o pedido, as variantes soltas e as reservadas são travadas juntas, em ordem de id @spec:AC-163 AC-163: ao substituir o pedido, as variantes soltas e as reservadas são travadas juntas, em ordem de id @spec:AC-163",
       "method": "vitest-json"
     },
     "AC-164": {
@@ -45,6 +45,16 @@
     "AC-166": {
       "status": "pass",
       "testName": "US-052 — O comprador acompanha o pedido, e o Asaas fora do ar não prende o estoque AC-166: a situação do pedido, com a página de pagamento enquanto ela vale @spec:AC-166 @spec:US-052 AC-166: a situação do pedido, com a página de pagamento enquanto ela vale @spec:AC-166 @spec:US-052",
+      "method": "vitest-json"
+    },
+    "AC-167": {
+      "status": "pass",
+      "testName": "US-053 — A reserva vencida devolve o estoque AC-167: expira o pedido vencido, solta o estoque e manda cancelar o Checkout @spec:AC-167 @spec:US-053 AC-167: expira o pedido vencido, solta o estoque e manda cancelar o Checkout @spec:AC-167 @spec:US-053",
+      "method": "vitest-json"
+    },
+    "AC-168": {
+      "status": "pass",
+      "testName": "US-053 — A reserva vencida devolve o estoque AC-168: o pedido já expirado não é expirado de novo @spec:AC-168 AC-168: o pedido já expirado não é expirado de novo @spec:AC-168",
       "method": "vitest-json"
     }
   },
