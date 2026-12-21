@@ -52,9 +52,10 @@
 - Notas:
   - **Depende da T-044.**
   - Falha ao criar o Checkout: na mesma requisição, libera as reservas e marca `PAYMENT_FAILED` (uma transação), e responde 502.
-  - Sugestão do Revisor (T-044): se gravar o `payments` falhar depois de criar o Checkout, fica um Checkout sem registro; a repetição deve achá-lo pela referência.
+  - Sugestão do Revisor (T-044): se gravar o `payments` falhar depois de criar o Checkout, fica um Checkout sem registro. Feito: cancela pelo id e falha o pedido (a API do Asaas não procura Checkout pela referência, ASM-054).
   - Sugestões do Revisor (T-045), nos mesmos arquivos: (1) a retomada da chave não tem dono: um `claim_id` na linha, conferido no `complete` e no `release`, evita que a primeira requisição, ainda viva, solte a chave retomada pela segunda; (2) não reaproveitar um pedido pendente a poucos segundos de vencer (folga de 2 min).
-  - Porta: `findCheckoutByReference` (para não criar dois numa repetição) e `cancelCheckout` (para a expiração). O adaptador do Asaas ganha os dois; a gravação do sandbox espera a chave (ASM-054).
+  - Porta: `cancelCheckout` (para a falha e a expiração). Sem `findCheckoutByReference`: a API do Asaas não lista nem consulta Checkout (ASM-054). A gravação do sandbox espera a chave.
+  - Feito assim (Backend, revisado): a falha libera as reservas (em ordem de `variant_id`, a mesma da reserva) e marca `PAYMENT_FAILED` numa transação, com `UPDATE` condicional (o pago nunca é desfeito); `GET /v1/checkout/{orderId}/status` só do dono (404 igual para o de outra pessoa), `no-store`, com o link só enquanto vale; `claim_id` na chave de idempotência e folga de 2 min no reaproveitamento. **Prova por mutação:** 21 defeitos, 21 pegos.
 
 ## T-047 — Expiração das reservas [pendente]
 - Refs: US-053, AC-167, AC-168
@@ -64,6 +65,7 @@
   - Fila `checkout.expire-orders`, a cada minuto: pedidos `PENDING_PAYMENT` ou `PAYMENT_FAILED` com a reserva vencida. Cada um numa transação: `UPDATE orders ... WHERE id = ? AND status IN (...)`; quem perder a corrida não faz nada (AC-168). Libera as reservas (`reserved -= q`, `RELEASED`).
   - Sugestão do Revisor (T-044): liberar as reservas travando as variantes na mesma ordem de id da reserva, para não haver deadlock com um checkout em andamento.
   - Sugestão do Revisor (T-045): quando o carrinho muda, o pedido pendente antigo da mesma pessoa segura o estoque até vencer (com 1 unidade, ela recebe OUT_OF_STOCK pela própria reserva). Liberar o pendente anterior da mesma pessoa ao criar um pedido novo.
+  - Sugestão do Revisor (T-046): travar na mesma ordem do `releaseReservations` (pedido, reservas, variantes por id).
   - O cancelamento no Asaas vai num job próprio (`checkout.cancel-checkout`), com as novas tentativas da fila: a falha do Asaas não segura a expiração.
 
 ## T-048 — Site: checkout e confirmação [pendente]

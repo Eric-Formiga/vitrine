@@ -33,6 +33,7 @@
   - O webhook continua só registrando e reconsultando; o pagamento reconsultado vai para um caso de uso do checkout por uma porta (`PaymentListener`), para `payments` não depender de `checkout` (ADR-0002).
   - Numa transação: `UPDATE orders SET status = 'PAID' WHERE id = ? AND status IN ('PENDING_PAYMENT','PAYMENT_FAILED')`; quem perder a corrida não faz nada. Baixa o estoque, confirma as reservas, esvazia o carrinho, grava `OrderPaid`.
   - Valor diferente do total do pedido: não marca, loga alerta.
+  - Ponto do Revisor (T-046): há dois `PAYMENT_FAILED`. O da T-046 (o Asaas falhou ao criar) já soltou as reservas; o do cartão recusado (AC-174) as mantém. Se um pagamento chegar para um pedido sem reserva `ACTIVE`, não marcar como pago (venderia sem estoque): tratar como o Pix tardio (reembolso, T-051). Travar na ordem pedido, reservas, variantes por id.
 
 ## T-051 — Reembolso do Pix tardio [pendente]
 - Refs: US-056, AC-175

@@ -101,7 +101,7 @@ Como comprador, quero saber em que pé está o pagamento depois de voltar do Asa
 
 - **Dado** um pedido do comprador e um pedido de outra pessoa
 - **Quando** ele consulta a situação (`GET /v1/checkout/{orderId}/status`)
-- **Então** a resposta traz a situação (`PENDING_PAYMENT`, `PAID`, `PAYMENT_FAILED` ou `EXPIRED`), o número, quando a reserva vence e o endereço de pagamento enquanto ele valer
+- **Então** a resposta traz a situação (`PENDING_PAYMENT`, `PAID`, `PAYMENT_FAILED` ou `EXPIRED`; depois de pago, também `COMPLETED` ou `CANCELED`), o número, quando a reserva vence e o endereço de pagamento enquanto ele valer
 - **E** o pedido de outra pessoa responde 404 (`ORDER_NOT_FOUND`)
 
 ### US-053 — A reserva vencida devolve o estoque
@@ -164,7 +164,7 @@ Como comprador, quero revisar tudo numa página só e ir pagar com um clique.
 | ASM-051 | O número do pedido vem de uma sequência do Postgres; uma transação desfeita pode deixar um número pulado, o que é aceitável | confirmada | pré-aprovado pelo dono do produto em 20/12/2026 |
 | ASM-052 | A comissão congelada no sub-pedido é a efetiva da loja naquele momento (a própria ou a padrão, RN-3), sobre o subtotal dos itens; o frete não é comissionado | confirmada | pré-aprovado pelo dono do produto em 20/12/2026 |
 | ASM-053 | A chave de idempotência guarda só a resposta de sucesso (201). Uma recusa (409, 422) não fica guardada: a mesma chave pode tentar de novo depois que o comprador corrigir o carrinho | confirmada | pré-aprovado pelo dono do produto em 20/12/2026 |
-| ASM-054 | Cancelar o Checkout e procurar um Checkout pelo pedido entram na porta `PaymentGateway`, provados com o gateway falso; a gravação contra o sandbox do Asaas entra quando a chave estiver no `.env` | confirmada | pré-aprovado pelo dono do produto em 20/12/2026 |
+| ASM-054 | Cancelar o Checkout entra na porta `PaymentGateway`, provado com o gateway falso; a gravação contra o sandbox do Asaas entra quando a chave estiver no `.env`. A API do Asaas não lista nem consulta Checkout: não há como procurá-lo pelo pedido, então a falha ao gravar o pagamento cancela o Checkout pelo id, e o caso de o processo cair entre criar e gravar fica para o webhook, que acha o pedido pela referência | confirmada | revisto em 21/12/2026 (T-046), dentro da pré-aprovação do dono do produto |
 | ASM-055 | Iniciar o pagamento não esvazia o carrinho: ele só é esvaziado quando o pagamento é confirmado (feature `confirmacao`). Se o pedido expirar, os itens continuam lá | confirmada | pré-aprovado pelo dono do produto em 20/12/2026 |
 
 ## Perguntas em aberto
