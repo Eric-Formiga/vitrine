@@ -1,11 +1,11 @@
 {
   "feature": "checkout",
-  "timestamp": "2026-12-21T00:49:38.197Z",
-  "gitRev": "fa52669",
+  "timestamp": "2026-12-21T00:52:51.659Z",
+  "gitRev": "ed97a77",
   "command": "node scripts/spec-tests.mjs",
   "reporter": "vitest-json",
   "exitCode": 0,
-  "testsParsed": 482,
+  "testsParsed": 508,
   "results": {
     "AC-159": {
       "status": "pass",
@@ -20,6 +20,16 @@
     "AC-161": {
       "status": "pass",
       "testName": "US-051 — O comprador transforma o carrinho num pedido AC-161: a última unidade vai para uma só das duas compras ao mesmo tempo @spec:AC-161 AC-161: a última unidade vai para uma só das duas compras ao mesmo tempo @spec:AC-161",
+      "method": "vitest-json"
+    },
+    "AC-162": {
+      "status": "pass",
+      "testName": "US-051 — Clicar duas vezes nunca cobra duas vezes AC-162: a mesma chave e o mesmo corpo devolvem a mesma resposta @spec:AC-162 @spec:US-051 AC-162: a mesma chave e o mesmo corpo devolvem a mesma resposta @spec:AC-162 @spec:US-051",
+      "method": "vitest-json"
+    },
+    "AC-163": {
+      "status": "pass",
+      "testName": "US-051 — Clicar duas vezes nunca cobra duas vezes AC-163: pedido pendente igual é reaproveitado @spec:AC-163 @spec:US-051 AC-163: pedido pendente igual é reaproveitado @spec:AC-163 @spec:US-051",
       "method": "vitest-json"
     },
     "AC-165": {

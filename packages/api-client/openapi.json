@@ -2714,9 +2714,19 @@
     },
     "/v1/checkout": {
       "post": {
-        "description": "Confere o carrinho da conta, reserva o estoque por 15 minutos e cria o pedido, com um sub-pedido por loja, preços, frete e endereço congelados. Devolve a página de pagamento do Asaas (Pix e cartão). Recusas: 422 CART_EMPTY, OWN_PRODUCT (item da própria loja) e SHIPPING_UNAVAILABLE (loja sem frete para o CEP); 409 PRICE_CHANGED, OUT_OF_STOCK e ITEM_UNAVAILABLE, com os itens afetados; 404 ADDRESS_NOT_FOUND. Em nenhuma recusa o pedido nasce ou o estoque é reservado.",
+        "description": "Confere o carrinho da conta, reserva o estoque por 15 minutos e cria o pedido, com um sub-pedido por loja, preços, frete e endereço congelados. Devolve a página de pagamento do Asaas (Pix e cartão). Recusas: 422 CART_EMPTY, OWN_PRODUCT (item da própria loja) e SHIPPING_UNAVAILABLE (loja sem frete para o CEP); 409 PRICE_CHANGED, OUT_OF_STOCK e ITEM_UNAVAILABLE, com os itens afetados; 404 ADDRESS_NOT_FOUND. Em nenhuma recusa o pedido nasce ou o estoque é reservado. O cabeçalho Idempotency-Key é obrigatório (400 sem ele) e vale por 24 horas, por pessoa: repetir a mesma chave com o mesmo corpo devolve a mesma resposta, sem outro pedido; com outro corpo, 422 IDEMPOTENCY_CONFLICT; com a primeira requisição ainda em andamento, a repetição espera e recebe a mesma resposta (409 REQUEST_IN_PROGRESS se passar de 15 s). Só a resposta de sucesso é guardada: depois de uma recusa a mesma chave pode tentar de novo. Com outra chave, mas o mesmo carrinho (itens, quantidades e preços) e o mesmo endereço, e um pedido ainda aguardando o pagamento dentro dos 15 minutos, a resposta é a desse pedido e dessa página de pagamento, sem reservar de novo.",
         "operationId": "CheckoutController_start",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Um valor único por tentativa de compra (ex.: um UUID), de 1 a 255 caracteres visíveis. Repetir a chave repete a resposta.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -2729,7 +2739,7 @@
         },
         "responses": {
           "201": {
-            "description": "Pedido criado, aguardando o pagamento",
+            "description": "Pedido criado (ou o mesmo pedido, numa repetição), aguardando o pagamento",
             "content": {
               "application/json": {
                 "schema": {

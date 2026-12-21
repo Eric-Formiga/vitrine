@@ -1,5 +1,7 @@
 // Pedido do checkout (feature checkout, spec 04 H4): regras puras, sem Nest nem banco (ADR-0002).
 // Dinheiro é centavo inteiro; o frete nunca paga comissão (ASM-052).
+import { createHash } from 'node:crypto';
+
 import type { DomainError } from '../../../shared/errors/domain-error.js';
 import type { Address } from '../../addresses/domain/address.js';
 import { OwnProductError } from '../../cart/domain/cart-errors.js';
@@ -97,6 +99,28 @@ export function assertShippingAvailable(review: CartReview, quotes: ReadonlyMap<
   if (without.length > 0) throw new ShippingUnavailableError(without);
 }
 
+// ── Pedido pendente igual (AC-163) ──────────────────────────────────────────────────────────
+
+/** O que o pedido compra: a variante, quantas e por quanto. */
+export interface FingerprintItem {
+  variantId: string;
+  quantity: number;
+  unitPriceCents: number;
+}
+
+/**
+ * A "impressão" do pedido: SHA-256 dos itens (variante, quantidade e preço, em qualquer ordem) e do
+ * endereço como será copiado. Mudou um item, uma quantidade, um preço ou uma letra do endereço, é
+ * outro pedido. O preço entra para quem viu o preço cair não pagar o antigo.
+ */
+export function fingerprintOf(items: readonly FingerprintItem[], address: ShippingAddressSnapshot): string {
+  const lines = items
+    .map((item) => `${item.variantId}:${item.quantity}:${item.unitPriceCents}`)
+    .toSorted();
+  const where = [address.recipientName, address.zipCode, address.street, address.number, address.complement ?? '', address.district, address.city, address.state];
+  return createHash('sha256').update(JSON.stringify({ lines, where })).digest('hex');
+}
+
 // ── O pedido a gravar ────────────────────────────────────────────────────────────────────────
 
 export interface DraftItem {
@@ -124,6 +148,8 @@ export interface DraftSellerOrder {
 export interface OrderDraft {
   userId: string;
   address: ShippingAddressSnapshot;
+  /** A impressão do pedido ({@link fingerprintOf}): o que o pedido pendente igual reaproveita (AC-163). */
+  fingerprint: string;
   sellerOrders: DraftSellerOrder[];
   itemsTotalCents: number;
   shippingTotalCents: number;
@@ -177,6 +203,10 @@ export function buildOrderDraft(input: DraftInput): OrderDraft {
   return {
     userId: input.userId,
     address: input.address,
+    fingerprint: fingerprintOf(
+      sellerOrders.flatMap((sellerOrder) => sellerOrder.items),
+      input.address,
+    ),
     sellerOrders,
     itemsTotalCents,
     shippingTotalCents,

@@ -5,7 +5,17 @@ import { PrismaService } from '../../../shared/prisma/prisma.service.js';
 import { ACTIVE_VARIANT, VISIBLE_PRODUCT } from '../../../shared/storefront/for-sale.js';
 import type { CartLine } from '../../cart/domain/cart-review.js';
 import type { StoreShipping } from '../../cart/domain/shipping-quote.js';
-import type { CheckoutReader, NewPayment, OrderRepository, PlacedOrder } from '../application/order.repository.js';
+import type {
+  CheckoutReader,
+  IdempotencyClaim,
+  IdempotencyStore,
+  NewPayment,
+  OrderRepository,
+  PlacedOrder,
+  StartedOrder,
+  StoredCheckout,
+} from '../application/order.repository.js';
+import { IDEMPOTENCY_STALE_MS, IDEMPOTENCY_TTL_MS } from '../domain/idempotency.js';
 import type { DomainError } from '../../../shared/errors/domain-error.js';
 import {
   explainFailedReservation,
@@ -90,6 +100,79 @@ export class PrismaOrderRepository implements OrderRepository {
   async recordPayment(orderId: string, payment: NewPayment): Promise<void> {
     await this.prisma.payment.create({ data: { orderId, ...payment } });
   }
+
+  async findPending(userId: string, fingerprint: string): Promise<StartedOrder | null> {
+    const order = await this.prisma.order.findFirst({
+      where: {
+        userId,
+        fingerprint,
+        status: 'PENDING_PAYMENT',
+        reservationExpiresAt: { gt: new Date() },
+        // Sem a página de pagamento ainda (outra requisição no meio da criação): não há o que devolver.
+        payment: { isNot: null },
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: { id: true, number: true, reservationExpiresAt: true, payment: { select: { checkoutUrl: true } } },
+    });
+    if (!order?.payment) return null;
+    return { orderId: order.id, number: order.number, checkoutUrl: order.payment.checkoutUrl, expiresAt: order.reservationExpiresAt };
+  }
+}
+
+interface KeyRow {
+  requestHash: string;
+  response: StoredCheckout | null;
+  stale: boolean;
+}
+
+// Chaves de idempotência por pessoa. Os prazos são contados pelo relógio do banco (`now()`), o mesmo
+// que carimba `created_at`: sem depender de dois relógios e de fuso.
+@Injectable()
+export class PrismaIdempotencyStore implements IdempotencyStore {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async claim(userId: string, key: string, requestHash: string): Promise<IdempotencyClaim> {
+    // A chave vencida da pessoa vale como nova (e a tabela não acumula o que já passou).
+    await this.prisma.$executeRaw`DELETE FROM idempotency_keys WHERE user_id = ${userId}::uuid AND expires_at <= now()`;
+    const inserted = await this.prisma.$executeRaw`
+      INSERT INTO idempotency_keys (user_id, key, request_hash, expires_at)
+      VALUES (${userId}::uuid, ${key}, ${requestHash}, now() + (${IDEMPOTENCY_TTL_MS}::int * interval '1 millisecond'))
+      ON CONFLICT (user_id, key) DO NOTHING`;
+    if (inserted === 1) return { kind: 'claimed' };
+    return this.decide(userId, key, requestHash);
+  }
+
+  async complete(userId: string, key: string, response: StoredCheckout): Promise<void> {
+    await this.prisma.$executeRaw`
+      UPDATE idempotency_keys SET response = ${JSON.stringify(response)}::jsonb, status_code = 201
+      WHERE user_id = ${userId}::uuid AND key = ${key} AND response IS NULL`;
+  }
+
+  async release(userId: string, key: string): Promise<void> {
+    await this.prisma.$executeRaw`DELETE FROM idempotency_keys WHERE user_id = ${userId}::uuid AND key = ${key} AND response IS NULL`;
+  }
+
+  /** A chave já existe: outro corpo, resposta guardada, andamento abandonado (retoma) ou andamento de verdade. */
+  private async decide(userId: string, key: string, requestHash: string): Promise<IdempotencyClaim> {
+    const [row] = await this.prisma.$queryRaw<KeyRow[]>`
+      SELECT request_hash AS "requestHash", response,
+             created_at < now() - (${IDEMPOTENCY_STALE_MS}::int * interval '1 millisecond') AS stale
+      FROM idempotency_keys WHERE user_id = ${userId}::uuid AND key = ${key}`;
+    // Soltaram a chave neste instante: a próxima volta da espera a pega.
+    if (!row) return { kind: 'busy' };
+    if (row.requestHash !== requestHash) return { kind: 'conflict' };
+    if (row.response) return { kind: 'replay', response: row.response };
+    return row.stale && (await this.takeOver(userId, key)) ? { kind: 'claimed' } : { kind: 'busy' };
+  }
+
+  /** Só uma das requisições que acham o andamento abandonado o retoma: o UPDATE condicional decide. */
+  private async takeOver(userId: string, key: string): Promise<boolean> {
+    const taken = await this.prisma.$executeRaw`
+      UPDATE idempotency_keys SET created_at = now()
+      WHERE user_id = ${userId}::uuid AND key = ${key} AND response IS NULL
+        AND created_at < now() - (${IDEMPOTENCY_STALE_MS}::int * interval '1 millisecond')`;
+    return taken === 1;
+  }
 }
 
 /** Os itens do pedido, uma linha por variante. */
@@ -138,6 +221,7 @@ function orderData(draft: OrderDraft, number: string): Prisma.OrderUncheckedCrea
     shippingTotalCents: draft.shippingTotalCents,
     grandTotalCents: draft.grandTotalCents,
     reservationExpiresAt: draft.expiresAt,
+    fingerprint: draft.fingerprint,
     sellerOrders: {
       create: draft.sellerOrders.map((sellerOrder) => ({
         sellerId: sellerOrder.sellerId,

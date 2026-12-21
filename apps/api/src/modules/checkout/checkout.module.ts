@@ -2,10 +2,10 @@ import { Module } from '@nestjs/common';
 
 import { ENV } from '../../shared/config/config.module.js';
 import type { Env } from '../../shared/config/env.js';
-import { CHECKOUT_READER, CHECKOUT_SITE_URL, ORDER_REPOSITORY } from './application/order.repository.js';
+import { CHECKOUT_READER, CHECKOUT_SITE_URL, IDEMPOTENCY_STORE, ORDER_REPOSITORY } from './application/order.repository.js';
 import { StartCheckoutUseCase } from './application/start-checkout.use-case.js';
 import { CheckoutController } from './http/checkout.controller.js';
-import { PrismaCheckoutReader, PrismaOrderRepository } from './infra/prisma-order.repository.js';
+import { PrismaCheckoutReader, PrismaIdempotencyStore, PrismaOrderRepository } from './infra/prisma-order.repository.js';
 
 /** Sem `SITE_URL`, só o desenvolvimento tem para onde devolver o comprador; em produção, falta configurar. */
 function siteUrlOf(env: Env): string | null {
@@ -21,6 +21,7 @@ function siteUrlOf(env: Env): string | null {
     StartCheckoutUseCase,
     { provide: CHECKOUT_READER, useClass: PrismaCheckoutReader },
     { provide: ORDER_REPOSITORY, useClass: PrismaOrderRepository },
+    { provide: IDEMPOTENCY_STORE, useClass: PrismaIdempotencyStore },
     { provide: CHECKOUT_SITE_URL, inject: [ENV], useFactory: siteUrlOf },
   ],
 })
