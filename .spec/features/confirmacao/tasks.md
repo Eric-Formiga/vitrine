@@ -1,0 +1,63 @@
+# Tasks: Confirmação — webhook do pagamento, outbox, e-mails e concorrência
+
+> feature: confirmacao
+
+<!--
+  Como ler este arquivo (o formato é verificado por `onp-spec audit`):
+  - T-xxx = tarefa (código de rastreio, único no projeto inteiro).
+  - Toda tarefa referencia em `Refs:` pelo menos uma história de usuário
+    (US-xxx) ou critério de aceite (AC-xxx).
+  - Toda tarefa lista os arquivos que cria/altera em `Arquivos:` — capriche:
+    é o que decide o que `onp-spec plano` roda em PARALELO (arquivos
+    disjuntos) e o que roda em sequência.
+  - Campos opcionais por tarefa, usados pelo plano de execução:
+    `- Modelo: claude-sonnet-5` e `- Esforço: alto` (baixo|medio|alto|xalto|max).
+  - Uma tarefa só pode virar [concluida] quando os critérios de aceite dela
+    tiverem prova PASS registrada por `onp-spec verify`.
+  Status: pendente | em-andamento | concluida
+    (atalho: `onp-spec tarefa <feature> <T-xxx> <status>`)
+
+## T-049 — Outbox e relay [pendente]
+- Refs: US-057, AC-176, AC-177
+- Arquivos: apps/api/prisma/schema.prisma, apps/api/prisma/migrations, apps/api/src/app.module.ts, apps/api/src/shared/outbox/outbox.module.ts, apps/api/src/shared/outbox/outbox.ts, apps/api/src/shared/outbox/outbox-relay.ts, apps/api/src/shared/outbox/outbox-relay.spec.ts, apps/api/src/modules/checkout/application/expire-orders.use-case.ts, apps/api/src/modules/checkout/infra/prisma-order.repository.ts, apps/api/test/outbox-relay.e2e-spec.ts, docs/ARCHITECTURE.md
+- Notas:
+  - **Depende da T-047** (a expiração grava o `OrderExpired`).
+  - `outbox_events` como no DATA_MODEL. `appendEvent(tx, evento)` recebe a transação de quem grava: o evento nasce junto com a mudança.
+  - Relay: `SELECT ... FOR UPDATE SKIP LOCKED LIMIT 100 ORDER BY created_at`, publica na fila `events.<tipo>` do pg-boss com o id do evento como `singletonKey`, marca `published_at`. Roda pelo cron do pg-boss a cada 10 s e é acordado depois de cada gravação.
+
+## T-050 — Webhook: pedido pago e cartão recusado [pendente]
+- Refs: US-055, AC-172, AC-173, AC-174
+- Arquivos: apps/api/src/modules/payments/application/record-asaas-event.use-case.ts, apps/api/src/modules/payments/payments.module.ts, apps/api/src/modules/checkout/checkout.module.ts, apps/api/src/modules/checkout/domain/business-days.ts, apps/api/src/modules/checkout/domain/business-days.spec.ts, apps/api/src/modules/checkout/application/confirm-payment.use-case.ts, apps/api/src/modules/checkout/application/order.repository.ts, apps/api/src/modules/checkout/infra/prisma-order.repository.ts, apps/api/test/support/asaas-webhook-kit.ts, apps/api/test/checkout-payment.e2e-spec.ts
+- Notas:
+  - **Depende da T-049.** **Passa pelo revisor:** dinheiro e estoque.
+  - O webhook continua só registrando e reconsultando; o pagamento reconsultado vai para um caso de uso do checkout por uma porta (`PaymentListener`), para `payments` não depender de `checkout` (ADR-0002).
+  - Numa transação: `UPDATE orders SET status = 'PAID' WHERE id = ? AND status IN ('PENDING_PAYMENT','PAYMENT_FAILED')`; quem perder a corrida não faz nada. Baixa o estoque, confirma as reservas, esvazia o carrinho, grava `OrderPaid`.
+  - Valor diferente do total do pedido: não marca, loga alerta.
+
+## T-051 — Reembolso do Pix tardio [pendente]
+- Refs: US-056, AC-175
+- Arquivos: apps/api/src/modules/checkout/application/confirm-payment.use-case.ts, apps/api/src/modules/checkout/application/refund-late-payment.use-case.ts, apps/api/src/modules/checkout/checkout.module.ts, apps/api/src/modules/checkout/infra/prisma-order.repository.ts, apps/api/test/checkout-late-payment.e2e-spec.ts
+- Notas:
+  - **Depende da T-050.** **Passa pelo revisor:** dinheiro.
+  - O estorno vai num job (`checkout.refund-late-payment`), com as tentativas da fila: o webhook responde rápido e o Asaas pode demorar a liberar o estorno (visto no spike).
+
+## T-052 — E-mails do pedido [pendente]
+- Refs: US-058, AC-178, AC-179, AC-180
+- Arquivos: packages/emails/package.json, packages/emails/tsconfig.json, packages/emails/src/index.ts, packages/emails/src/layout.tsx, packages/emails/src/order-paid-buyer.tsx, packages/emails/src/order-paid-seller.tsx, packages/emails/src/order-expired.tsx, packages/emails/src/late-payment-refunded.tsx, packages/emails/src/format.ts, packages/emails/src/emails.spec.tsx, apps/api/package.json, apps/api/src/app.module.ts, apps/api/src/config/env.ts, apps/api/src/modules/notifications/notifications.module.ts, apps/api/src/modules/notifications/application/mailer.port.ts, apps/api/src/modules/notifications/application/send-order-emails.use-case.ts, apps/api/src/modules/notifications/infra/resend.mailer.ts, apps/api/src/modules/notifications/infra/console.mailer.ts, apps/api/src/modules/notifications/infra/prisma-notification.repository.ts, apps/api/test/notifications.e2e-spec.ts, .env.example, pnpm-lock.yaml, vitest.config.ts
+- Notas:
+  - **Depende da T-049** (os eventos chegam pela fila); os modelos podem começar antes.
+  - Tabela `notifications` com a chave única da AC-179. O trabalhador lê o pedido do banco pelo id do evento (o evento leva só ids).
+  - `RESEND_API_KEY` e `EMAIL_FROM` no `.env.example`, com marcador; nunca no repositório.
+
+## T-053 — Corrida pelo último item e script do k6 [pendente]
+- Refs: US-059, AC-181
+- Arquivos: apps/api/test/checkout-race.e2e-spec.ts, tests/load/checkout-last-item.js, tests/load/README.md
+- Notas:
+  - **Depende da T-044.** Pode rodar em paralelo com as outras.
+  - 50 compradores com tokens do Clerk de teste, `Promise.all` de verdade, conexões suficientes no pool.
+
+## T-054 — Pedido pago na confirmação [pendente]
+- Refs: US-060, AC-182
+- Arquivos: apps/api/src/modules/checkout/application/order-status.use-case.ts, apps/api/src/modules/checkout/http/checkout.dto.ts, apps/api/src/modules/checkout/infra/prisma-order.repository.ts, apps/api/test/checkout-status.e2e-spec.ts, packages/api-client/openapi.json, packages/api-client/src/schema.d.ts, apps/web/components/order-status.tsx, apps/web/components/order-status.spec.tsx
+- Notas:
+  - **Depende da T-050 e da T-048.** A parte do site entra na branch de integração das telas.

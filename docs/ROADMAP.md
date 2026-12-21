@@ -30,9 +30,9 @@ Fases incrementais: cada fase termina com algo **deployado e demonstrável**.
 - [ ] Carrinho visitante/logado + merge — feature `carrinho` (em andamento: especificada em 20/12/2026)
 - [ ] Endereços com ViaCEP; cálculo do frete por loja no carrinho (a configuração da loja vem da feature `vendedores`) — feature `carrinho`
 - [ ] Checkout com reserva de estoque, idempotência e Checkout hospedado do Asaas (Pix e cartão) — feature `checkout` (em andamento: especificada em 20/12/2026)
-- [ ] Webhook do Asaas, outbox + relay pg-boss, e-mails de pedido
+- [ ] Webhook do Asaas, outbox + relay pg-boss, e-mails de pedido — feature `confirmacao` (especificada em 20/12/2026)
 - [ ] Expiração de reservas — feature `checkout`
-- [ ] Teste de concorrência k6
+- [ ] Teste de concorrência k6 — feature `confirmacao`
 
 **Pronto quando:** compra multi-loja paga no sandbox do Asaas (Pix ou cartão de teste) gera sub-pedidos e e-mails.
 
