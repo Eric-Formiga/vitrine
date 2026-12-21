@@ -49,7 +49,7 @@
     - Revisor: aprovado, sem bloqueios. Ajustes dele: o AC-172 dizia sub-pedido `PAID`, que o enum não tem (é `AWAITING_SHIPMENT`); o `RECEIVED` mantém a data da confirmação original.
   - Ponto do Revisor (T-046): há dois `PAYMENT_FAILED`. O da T-046 (o Asaas falhou ao criar) já soltou as reservas; o do cartão recusado (AC-174) as mantém. Se um pagamento chegar para um pedido sem reserva `ACTIVE`, não marcar como pago (venderia sem estoque): tratar como o Pix tardio (reembolso, T-051). Travar na ordem pedido, reservas, variantes por id.
 
-## T-051 — Reembolso do Pix tardio [pendente]
+## T-051 — Reembolso do Pix tardio [concluida]
 - Refs: US-056, AC-175
 - Arquivos: apps/api/src/modules/checkout/application/confirm-payment.use-case.ts, apps/api/src/modules/checkout/application/refund-late-payment.use-case.ts, apps/api/src/modules/checkout/checkout.module.ts, apps/api/src/modules/checkout/infra/prisma-order.repository.ts, apps/api/test/checkout-late-payment.e2e-spec.ts
 - Notas:
@@ -57,6 +57,11 @@
   - Sugestão do Revisor (T-052): o e-mail do Pix devolvido lê o valor e a data do pagamento de novo a cada tentativa; se mudarem, o corpo muda com a mesma `Idempotency-Key` e o Resend recusa (409) por 24 horas. Congelar o valor e a data no evento `LatePaymentRefunded` (ou numa linha própria) e ler de lá. De quebra, mover o comentário do AC-179 para cima do `EMAIL_RETRY` em `send-order-emails.use-case.ts`.
   - Sugestão do Revisor (T-050): o pagamento com valor diferente do total (`amount-mismatch`) hoje só gera alerta no log; o comprador pagou e o dinheiro não entra em nenhum fluxo. Mandar também para o reembolso.
   - O estorno vai num job (`checkout.refund-late-payment`), com as tentativas da fila: o webhook responde rápido e o Asaas pode demorar a liberar o estorno (visto no spike).
+  - Feito assim (Backend, revisado):
+    - Pagamento `late` (expirado ou sem reserva ativa) e `amount-mismatch` enfileiram o estorno, com um id de job estável por cobrança (avisos repetidos não criam dois). O job reconsulta: só estorna cobrança paga, do pedido certo, e só o que falta; grava `payments` REFUNDED com valor, data e motivo, uma vez, e o `LatePaymentRefunded` na mesma transação. 6 tentativas; esgotadas, alerta no log (`WorkOptions.onExhausted`).
+    - O e-mail lê o valor, a data e o motivo gravados: o corpo é igual a cada tentativa.
+    - Estorno esperando autorização no Asaas conta como feito, com alerta no log para autorizar no painel; pedido sem linha em `payments` (dupla falha da T-046) estorna com alerta, sem registro nem e-mail.
+    - **Prova por mutação:** 19 defeitos, 19 pegos.
 
 ## T-052 — E-mails do pedido [concluida]
 - Refs: US-058, AC-178, AC-179, AC-180

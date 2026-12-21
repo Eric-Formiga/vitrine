@@ -1,11 +1,11 @@
 {
   "feature": "spike-asaas",
-  "timestamp": "2026-12-21T01:39:50.775Z",
-  "gitRev": "adf7c97",
+  "timestamp": "2026-12-21T01:46:27.112Z",
+  "gitRev": "b875680",
   "command": "node scripts/spec-tests.mjs",
   "reporter": "vitest-json",
   "exitCode": 0,
-  "testsParsed": 555,
+  "testsParsed": 568,
   "results": {
     "AC-034": {
       "status": "pass",

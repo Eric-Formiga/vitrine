@@ -15,7 +15,6 @@ interface Delivery {
   render: () => Promise<Email>;
 }
 
-/** AC-179: até 5 novas tentativas, com espera crescente a partir de 30 s. */
 /**
  * `notification:{evento}:{modelo}:{sha256 do e-mail}`. O e-mail não entra em texto: a tabela
  * guarda as chaves para sempre, e a conta excluída (LGPD) não pode deixar o endereço para trás.
@@ -25,6 +24,7 @@ export function notificationKey(eventId: string, template: string, to: string): 
   return `notification:${eventId}:${template}:${recipient}`;
 }
 
+/** AC-179: até 5 novas tentativas, com espera crescente a partir de 30 s. */
 export const EMAIL_RETRY = { retryLimit: 5, retryDelaySeconds: 30, retryBackoff: true } as const;
 
 // Os e-mails do pedido (feature confirmacao, AC-178 a AC-180): cada evento da outbox vira os
