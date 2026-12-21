@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 
 import { MAILER, type Mailer, type OutgoingEmail } from '../src/modules/notifications/application/mailer.port.js';
 import { SendOrderEmailsUseCase } from '../src/modules/notifications/application/send-order-emails.use-case.js';
@@ -15,7 +15,7 @@ import { FakeStorage } from './support/storage-test-kit.js';
 describe('US-058 — Comprador e lojas recebem os e-mails', () => {
   let t: TestApp;
   let emails: SendOrderEmailsUseCase;
-  let send: ReturnType<typeof vi.spyOn<Mailer, 'send'>>;
+  let send: MockInstance<Mailer['send']>;
   let ana: TestStore;
   let bruno: TestStore;
   let dani: TestPerson;
