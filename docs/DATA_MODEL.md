@@ -81,16 +81,16 @@ Restrição: `CHECK (stock >= 0 AND reserved >= 0 AND reserved <= stock)`, preç
 **cart_coupons** — `cart_id`, `coupon_id`.
 
 ### Pedidos
-**orders** — `id`, `number` (sequencial legível, ex. `VT-000123`), `user_id`, `status`, `shipping_address jsonb` (snapshot), `items_total_cents`, `shipping_total_cents`, `discount_total_cents`, `grand_total_cents`, `idempotency_key` (único), `reservation_expires_at`, `paid_at`, `canceled_at`.
+**orders** — `id`, `number` (sequencial legível, ex. `VT-000123`), `user_id`, `status`, `shipping_address jsonb` (snapshot), `items_total_cents`, `shipping_total_cents`, `discount_total_cents`, `grand_total_cents`, `reservation_expires_at`, `paid_at`, `canceled_at`. O `number` vem da sequência `order_number_seq` (`VT-` e seis dígitos; uma transação desfeita pode pular um número, ASM-051) e é gravado na mesma transação da reserva, depois dela. A chave de idempotência **não** fica aqui: é por pessoa e vive em `idempotency_keys`. `CHECK`: valores não negativos, `grand_total = items + shipping - discount` e maior que zero.
 
-**seller_orders** — `id`, `order_id`, `seller_id`, `status`, `items_subtotal_cents`, `shipping_cents`, `seller_discount_cents`, `platform_discount_cents`, `commission_bps`, `commission_cents`, `payout_amount_cents`, `tracking_code`, `carrier`, `shipped_at`, `delivered_at`, `ship_deadline_at`, `payout_eligible_at`.
+**seller_orders** — `id`, `order_id`, `seller_id`, `status`, `items_subtotal_cents`, `shipping_cents`, `seller_discount_cents`, `platform_discount_cents`, `commission_bps`, `commission_cents`, `payout_amount_cents`, `tracking_code`, `carrier`, `shipped_at`, `delivered_at`, `ship_deadline_at`, `payout_eligible_at`. Único por (`order_id`, `seller_id`). A comissão (`commission_bps` da loja na hora, `commission_cents` sobre o subtotal dos itens) e o repasse (`payout_amount_cents` = subtotal − desconto da loja − comissão + frete) ficam congelados; o frete não paga comissão (ASM-052). `CHECK` fecha as contas e limita `commission_bps` a 0–10000.
 
-**order_items** — `id`, `seller_order_id`, `variant_id`, `product_title`, `variant_label`, `image_url`, `unit_price_cents`, `quantity`, `total_cents`, `refunded_quantity`.
+**order_items** — `id`, `seller_order_id`, `variant_id`, `product_title`, `variant_label`, `image_url`, `unit_price_cents`, `quantity`, `total_cents`, `refunded_quantity`. `image_url` é a URL pública da capa na hora da compra. Único por (`seller_order_id`, `variant_id`); `CHECK`: `total_cents = unit_price_cents × quantity`.
 
-**stock_reservations** — `id`, `order_id`, `variant_id`, `quantity`, `status` (`ACTIVE`,`COMMITTED`,`RELEASED`), `expires_at`.
+**stock_reservations** — `id`, `order_id`, `variant_id`, `quantity`, `status` (`ACTIVE`,`COMMITTED`,`RELEASED`), `expires_at`. Uma por (`order_id`, `variant_id`). O `reserved` da variante sobe por `UPDATE ... WHERE stock - reserved >= q`, na mesma transação.
 
 ### Pagamentos e financeiro
-**payments** — `id`, `order_id` (único), `asaas_checkout_id` (único), `asaas_payment_id` (único, preenchido quando o comprador paga), `status` (`PENDING`,`CONFIRMED`,`RECEIVED`,`REFUNDED`,`EXPIRED`,`CANCELED`), `billing_type` (`PIX`,`CREDIT_CARD`), `amount_cents`, `net_amount_cents` (após a taxa do Asaas), `amount_refunded_cents`, `confirmed_at`, `received_at` (dinheiro disponível: Pix na hora, cartão em D+32), `estimated_credit_date`.
+**payments** — `id`, `order_id` (único), `asaas_checkout_id` (único), `asaas_payment_id` (único, preenchido quando o comprador paga), `checkout_url` (a página de pagamento do Asaas, devolvida de novo se o pedido for repetido), `status` (`PENDING`,`CONFIRMED`,`RECEIVED`,`REFUNDED`,`EXPIRED`,`CANCELED`), `billing_type` (`PIX`,`CREDIT_CARD`; nulo até a pessoa pagar, porque o Checkout aceita os dois), `amount_cents`, `net_amount_cents` (após a taxa do Asaas), `amount_refunded_cents`, `confirmed_at`, `received_at` (dinheiro disponível: Pix na hora, cartão em D+32), `estimated_credit_date`.
 
 **transfers** — `id`, `seller_order_id` (único), `seller_id`, `asaas_transfer_id` (único), `external_reference` (único, `payout:<seller_order_id>`; idempotência no Asaas), `pix_key` (chave usada no envio), `amount_cents`, `debt_offset_cents` (dívida da loja abatida neste repasse), `status` (`PENDING`,`PAID`,`FAILED`), `failure_reason`.
 
@@ -110,7 +110,7 @@ Restrição: `CHECK (stock >= 0 AND reserved >= 0 AND reserved <= stock)`, preç
 ### Infraestrutura
 **outbox_events** — `id`, `aggregate_type`, `aggregate_id`, `type`, `payload jsonb`, `created_at`, `published_at`, `attempts`.
 **asaas_events** — `id` (= `id` do evento do Asaas), `type`, `received_at`, `processed_at`.
-**idempotency_keys** — `key`, `user_id`, `request_hash`, `response jsonb`, `status_code`, `expires_at`.
+**idempotency_keys** — `user_id` + `key` (chave primária: a chave é de cada pessoa), `request_hash`, `response jsonb`, `status_code`, `expires_at`, `created_at`.
 **audit_logs** — `id`, `actor_user_id`, `action`, `entity_type`, `entity_id`, `before jsonb`, `after jsonb`, `ip`, `created_at`.
 **platform_settings** — `key`, `value jsonb` (comissão padrão, prazos).
 
@@ -182,4 +182,4 @@ Pedido com duas lojas, cupom de plataforma de 10% (máx R$ 30) e cupom da loja A
 | Comissão 12% | 2160 | 1200 |
 | **Repasse** = base − comissão + frete | 17830 | 11290 |
 
-Plataforma recebe 29680, repassa 29120, fica com 560 brutos (3360 de comissão − 2800 do cupom que ela custeou), dos quais paga a taxa do Asaas. O cupom de plataforma incide sobre a soma das bases (após cupons de loja), sem frete. Arredondamento: comissão por `Math.round` (half-even) por sub-pedido; resto do rateio do cupom vai para a última loja.
+Plataforma recebe 29680, repassa 29120, fica com 560 brutos (3360 de comissão − 2800 do cupom que ela custeou), dos quais paga a taxa do Asaas. O cupom de plataforma incide sobre a soma das bases (após cupons de loja), sem frete. Arredondamento: comissão por sub-pedido arredondada com meio centavo para cima (o `Math.round`, em inteiros: `floor((subtotal × bps + 5000) / 10000)`); resto do rateio do cupom vai para a última loja.

@@ -52,7 +52,7 @@ Legenda de acesso: 🌐 público · 👤 autenticado · 🏪 vendedor · 🛡️
 ### Checkout
 | Método | Rota | Acesso | Descrição |
 |---|---|---|---|
-| POST | `/checkout` | 👤 | `{ addressId }` + `Idempotency-Key` → `{ orderId, clientSecret, expiresAt }` |
+| POST | `/checkout` | 👤 | `{ addressId }` → 201 `{ orderId, number, checkoutUrl, expiresAt }`: confere o carrinho da conta, reserva o estoque por 15 minutos e cria o pedido `PENDING_PAYMENT` (`number` é o `VT-000123`, um sub-pedido por loja, preço, frete, comissão e endereço congelados) e o Checkout hospedado do Asaas (Pix e cartão), para onde levar a pessoa (`checkoutUrl`). O carrinho não é esvaziado (só quando o pagamento é confirmado). Recusas, sem criar pedido nem reservar nada: 422 `CART_EMPTY`; 422 `OWN_PRODUCT` (item da própria loja, RN-16); 404 `ADDRESS_NOT_FOUND` (endereço de outra pessoa ou inexistente); 409 `PRICE_CHANGED` (`items`: `variantId`, `title`, `fromCents` que o carrinho mostrou e `toCents` de agora; o carrinho não é alterado e a próxima leitura dele traz o aviso); 409 `OUT_OF_STOCK` (`items`: `requested` e `available`; também quando duas compras disputam a última unidade: uma recebe 201 e a outra 409); 409 `ITEM_UNAVAILABLE` (`items`: produto fora de venda, loja suspensa ou variante fora da grade); 422 `SHIPPING_UNAVAILABLE` (`stores`: as lojas sem frete para o CEP do endereço). A conferência segue esta ordem: vazio, própria loja, preço, estoque, fora de venda, endereço, frete. `Idempotency-Key` (T-045) ainda não é lida: por enquanto cada chamada cria um pedido |
 | GET | `/checkout/{orderId}/status` | 👤 | Status do pagamento (polling) |
 
 ### Minha conta

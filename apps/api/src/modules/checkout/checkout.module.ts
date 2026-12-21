@@ -1,0 +1,27 @@
+import { Module } from '@nestjs/common';
+
+import { ENV } from '../../shared/config/config.module.js';
+import type { Env } from '../../shared/config/env.js';
+import { CHECKOUT_READER, CHECKOUT_SITE_URL, ORDER_REPOSITORY } from './application/order.repository.js';
+import { StartCheckoutUseCase } from './application/start-checkout.use-case.js';
+import { CheckoutController } from './http/checkout.controller.js';
+import { PrismaCheckoutReader, PrismaOrderRepository } from './infra/prisma-order.repository.js';
+
+/** Sem `SITE_URL`, só o desenvolvimento tem para onde devolver o comprador; em produção, falta configurar. */
+function siteUrlOf(env: Env): string | null {
+  if (env.SITE_URL) return env.SITE_URL.replace(/\/+$/, '');
+  return env.NODE_ENV === 'production' ? null : 'http://localhost:3000';
+}
+
+// Checkout (feature checkout, spec 04 H4): pedido, sub-pedidos, reserva de estoque e o Checkout
+// hospedado do Asaas, pela porta PaymentGateway (global, do PaymentsModule).
+@Module({
+  controllers: [CheckoutController],
+  providers: [
+    StartCheckoutUseCase,
+    { provide: CHECKOUT_READER, useClass: PrismaCheckoutReader },
+    { provide: ORDER_REPOSITORY, useClass: PrismaOrderRepository },
+    { provide: CHECKOUT_SITE_URL, inject: [ENV], useFactory: siteUrlOf },
+  ],
+})
+export class CheckoutModule {}

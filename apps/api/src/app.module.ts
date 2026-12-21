@@ -8,6 +8,7 @@ import type { PaymentGateway } from './modules/payments/application/payment-gate
 import { AddressesModule } from './modules/addresses/addresses.module.js';
 import { CartModule } from './modules/cart/cart.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
+import { CheckoutModule } from './modules/checkout/checkout.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
 import { MediaModule } from './modules/media/media.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
@@ -53,6 +54,7 @@ export class AppModule {
         CatalogModule,
         CartModule,
         AddressesModule,
+        CheckoutModule,
         SearchModule,
         PaymentsModule.forRoot({ paymentGateway }),
         SellersModule,

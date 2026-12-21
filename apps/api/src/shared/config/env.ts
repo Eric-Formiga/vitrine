@@ -34,8 +34,8 @@ const envSchema = z.object({
   // Secret key (sb_secret_...): acesso total ao projeto, só no servidor.
   SUPABASE_SECRET_KEY: z.string().min(1).optional(),
   SUPABASE_STORAGE_BUCKET: z.string().min(1).default('product-images'),
-  // Site (Next), para a API avisar o que mudou no catálogo (feature vitrine). Opcionais:
-  // sem os dois, nada é avisado e as páginas expiram sozinhas em 5 minutos.
+  // Site (Next): para onde o Asaas devolve quem pagou (obrigatória em produção) e para a API avisar o
+  // que mudou no catálogo (feature vitrine; sem REVALIDATE_SECRET, nada é avisado e as páginas expiram em 5 minutos).
   SITE_URL: z.url({ protocol: /^https?$/ }).optional(),
   // Segredo combinado com o site (o mesmo REVALIDATE_SECRET dele), 32 caracteres ou mais.
   REVALIDATE_SECRET: z.string().min(32).max(255).optional(),
@@ -56,7 +56,9 @@ const envSchema = z.object({
   SELLER_DOCUMENT_KEY: z
     .base64()
     .refine((key) => Buffer.from(key, 'base64').length === 32, 'Precisa ter 32 bytes em base64.'),
-});
+})
+  // O Checkout do Asaas devolve quem pagou ao site: em produção, sem SITE_URL o pagamento não fecha o ciclo.
+  .refine((env) => env.NODE_ENV !== 'production' || env.SITE_URL !== undefined, { path: ['SITE_URL'], message: 'Obrigatória em produção.' });
 
 export type Env = z.infer<typeof envSchema>;
 
