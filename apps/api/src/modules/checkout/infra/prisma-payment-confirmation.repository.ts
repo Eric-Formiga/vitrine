@@ -73,20 +73,23 @@ export class PrismaPaymentConfirmationRepository implements PaymentConfirmationR
     await tx.$executeRaw`UPDATE stock_reservations SET status = 'COMMITTED' WHERE order_id = ${orderId}::uuid AND status = 'ACTIVE'`;
   }
 
-  /** O que o Asaas confirmou; RECEIVED depois de CONFIRMED só avança, nunca volta. */
+  /**
+   * O que o Asaas confirmou. RECEIVED depois de CONFIRMED só avança, nunca volta, e mantém a data
+   * da confirmação original (sugestão do Revisor).
+   */
   private async recordPayment(tx: OutboxTransaction, orderId: string, payment: ConfirmedPayment, at: Date): Promise<void> {
     const received = payment.status === 'RECEIVED';
-    await tx.payment.updateMany({
-      where: { orderId, status: { in: received ? ['PENDING', 'CONFIRMED'] : ['PENDING'] } },
-      data: {
-        asaasPaymentId: payment.asaasPaymentId,
-        status: payment.status,
-        billingType: payment.billingType,
-        netAmountCents: payment.netAmountCents,
-        confirmedAt: at,
-        ...(received ? { receivedAt: at } : {}),
-      },
-    });
+    const from = received ? ['PENDING', 'CONFIRMED'] : ['PENDING'];
+    await tx.$executeRaw`
+      UPDATE payments SET
+        asaas_payment_id = ${payment.asaasPaymentId},
+        status = ${payment.status}::"PaymentStatus",
+        billing_type = ${payment.billingType}::"PaymentBillingType",
+        net_amount_cents = ${payment.netAmountCents},
+        confirmed_at = COALESCE(confirmed_at, ${at}),
+        received_at = CASE WHEN ${received} THEN ${at} ELSE received_at END,
+        updated_at = now()
+      WHERE order_id = ${orderId}::uuid AND status::text = ANY(${from})`;
   }
 
   /** Tira do carrinho da pessoa só o que ela comprou: o que entrou depois, em outra aba, fica. */

@@ -102,6 +102,8 @@ describe('US-055 — O pagamento confirmado vira pedido pago', () => {
     const { id, total } = await placeOrder();
     const payment = await pay(id, total, 'PAYMENT_CONFIRMED', { method: 'CREDIT_CARD', status: 'CONFIRMED', receivedOn: null });
     expect((await orderOf(id)).payment).toMatchObject({ status: 'CONFIRMED', billingType: 'CREDIT_CARD' });
+    const confirmadoEm = (await orderOf(id)).payment!.confirmedAt;
+    expect(confirmadoEm).not.toBeNull();
 
     // O mesmo aviso de novo (mesmo id) e o mesmo pagamento num aviso novo.
     const eventId = randomUUID();
@@ -116,6 +118,9 @@ describe('US-055 — O pagamento confirmado vira pedido pago', () => {
     await pay(id, total, 'PAYMENT_CONFIRMED', { method: 'CREDIT_CARD', status: 'CONFIRMED' });
     const pago = await orderOf(id);
     expect([pago.status, pago.payment!.status]).toEqual(['PAID', 'RECEIVED']);
+    // O RECEIVED não apaga quando o cartão foi confirmado.
+    expect(pago.payment!.confirmedAt).toEqual(confirmadoEm);
+    expect(pago.payment!.receivedAt).not.toBeNull();
     expect(await stockOf(v.vestido!)).toEqual({ stock: 4, reserved: 0 });
 
     // Outro pedido: o aviso diz pago, mas a reconsulta diz que ainda não.
